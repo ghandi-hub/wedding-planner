@@ -30,17 +30,21 @@ Backend dan tests dahulu. UI menunggu desain Stitch sesuai jawaban pengguna. Tid
 - [ ] Phase 7: dashboard dan polish.
 - [ ] Phase 8: Docker runtime, backup/restore dan deployment teruji.
 
-## Pending approval
+## Keputusan pengguna
 
-Pertanyaan keuangan, batas anggota/visibilitas, dan upload tidak mendapat jawaban pada form. Rekomendasi sebelumnya bukan persetujuan pengguna. Schema yang sudah ada masih draft; jangan membuat migration produksi sebelum keputusan ini dikunci.
+- Satu sumber dana per pembayaran; split dicatat sebagai beberapa pembayaran.
+- Planned, committed, dan paid (total pembayaran) dicatat sebagai angka terpisah.
+- Maksimal dua anggota aktif; keduanya dapat melihat dan mengubah anggaran pribadi.
+- Dokumen PDF, JPEG, PNG maksimal 10 MB per file.
+- Dockerfile dan Compose boleh dibuat, tetapi Docker tidak boleh dijalankan di laptop ini.
+- UI tetap ditunda sampai desain Stitch tersedia.
 
-1. Satu sumber dana per pembayaran atau payment allocations.
-2. Definisi committed expense versus paid cash dan formula summary final.
-3. Maksimal dua anggota aktif dan visibilitas anggaran individual.
-4. Jenis/ukuran dokumen.
+Migration dan auth API sedang dikerjakan. Rincian formula dashboard selain pemisahan angka masih perlu ditetapkan dari spesifikasi.
 
 ## Known limitations
 
-Build sukses tidak berarti server dapat dipakai: startup memanggil migration yang belum tersedia. Route dan UI belum ada. Docker CLI tersedia, daemon/build image belum diuji. Tidak ada data pengguna atau akun demo dibuat.
+Build sukses dan smoke test tidak sama dengan siap produksi. Yang sudah terbukti: migration jalan saat start, setup/login/logout/me, undangan dan penerimaan, rate limit (429 setelah 8 percobaan), penolakan lintas situs tanpa Origin yang cocok, serta backup `VACUUM INTO` dan restore sampai login berhasil.
+
+Yang belum terbukti atau belum ada: UI, docker build dan runtime, Cloudflare Tunnel, upload dokumen, route bisnis anggaran/vendor/checklist, dashboard, E2E Playwright, serta hardening constraint (CHECK enum, komposit FK per wedding, batas dua anggota di DB).
 
 Audit finance belum lengkap: authorization aktor pada layanan operasional masih mengandalkan pemanggil/route. Update/delete pembayaran belum diuji menyeluruh; funding source mutations dan agregasi perlu audit lanjutan. Test memakai schema fixture minimal, belum migration final. Jangan expose layanan sampai route, validasi, migration, dan tes integrasi lengkap.
