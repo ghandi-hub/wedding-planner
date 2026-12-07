@@ -30,11 +30,11 @@ beforeEach(() => {
  CREATE TABLE vendors (id TEXT PRIMARY KEY, wedding_id TEXT NOT NULL, name TEXT NOT NULL, category TEXT NOT NULL, contact_name TEXT, phone TEXT, email TEXT, website_or_social_url TEXT, address TEXT, notes TEXT, status TEXT NOT NULL, created_by TEXT, updated_by TEXT, created_at INTEGER NOT NULL DEFAULT (unixepoch()*1000), updated_at INTEGER NOT NULL DEFAULT (unixepoch()*1000));
  CREATE TABLE vendor_quotes (id TEXT PRIMARY KEY, wedding_id TEXT NOT NULL, vendor_id TEXT NOT NULL REFERENCES vendors(id), package_name TEXT NOT NULL, quoted_amount INTEGER NOT NULL, quote_date INTEGER, valid_until INTEGER, included_services TEXT, excluded_services TEXT, additional_costs INTEGER, notes TEXT, status TEXT NOT NULL, created_by TEXT, updated_by TEXT, created_at INTEGER NOT NULL DEFAULT (unixepoch()*1000), updated_at INTEGER NOT NULL DEFAULT (unixepoch()*1000));
  CREATE TABLE activity_logs (id TEXT PRIMARY KEY, wedding_id TEXT NOT NULL, actor_user_id TEXT, action TEXT NOT NULL, entity_type TEXT NOT NULL, entity_id TEXT NOT NULL, summary TEXT NOT NULL, created_at INTEGER NOT NULL DEFAULT (unixepoch()*1000));
- CREATE TABLE users (id TEXT PRIMARY KEY, display_name TEXT NOT NULL);
+ CREATE TABLE users (id TEXT PRIMARY KEY, display_name TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active');
  CREATE TABLE wedding_members (id TEXT PRIMARY KEY, wedding_id TEXT NOT NULL, user_id TEXT NOT NULL, status TEXT NOT NULL);
  CREATE TABLE checklist_categories (id TEXT PRIMARY KEY, wedding_id TEXT NOT NULL, name TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL DEFAULT (unixepoch()*1000), updated_at INTEGER NOT NULL DEFAULT (unixepoch()*1000));
  CREATE TABLE checklist_tasks (id TEXT PRIMARY KEY, wedding_id TEXT NOT NULL, category_id TEXT NOT NULL REFERENCES checklist_categories(id), title TEXT NOT NULL, description TEXT, due_date INTEGER, priority TEXT NOT NULL, status TEXT NOT NULL, assignee_type TEXT NOT NULL, assignee_user_id TEXT, completed_at INTEGER, created_by TEXT, updated_by TEXT, created_at INTEGER NOT NULL DEFAULT (unixepoch()*1000), updated_at INTEGER NOT NULL DEFAULT (unixepoch()*1000));
- INSERT INTO users VALUES ('u1','User 1'), ('u2','User 2');
+ INSERT INTO users (id,display_name) VALUES ('u1','User 1'), ('u2','User 2');
  INSERT INTO wedding_members VALUES ('m1','w1','u1','active'), ('m2','w2','u2','active');
  INSERT INTO checklist_categories (id,wedding_id,name) VALUES ('c1','w1','First'), ('c2','w2','Other');
  INSERT INTO vendors (id,wedding_id,name,category,status) VALUES ('v1','w1','First','venue','considering'),('v2','w2','Other','venue','considering');

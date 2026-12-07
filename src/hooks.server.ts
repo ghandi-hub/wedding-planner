@@ -26,13 +26,33 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	const response = await resolve(event);
 
-	response.headers.set('X-Content-Type-Options', 'nosniff');
-	response.headers.set('X-Frame-Options', 'DENY');
-	response.headers.set('Referrer-Policy', 'same-origin');
-	response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-	response.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
-	if (isProduction()) {
-		response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+	// API errors must be JSON: SvelteKit renders an HTML error page otherwise, and a
+	// JSON client has no way to read it.
+	if (event.url.pathname.startsWith('/api/') && response.status >= 400) {
+		const type = response.headers.get('content-type') ?? '';
+		if (type.includes('text/html')) {
+			const jsonError = new Response(JSON.stringify({ error: 'Terjadi kesalahan pada server.' }), {
+				status: response.status,
+				headers: { 'Content-Type': 'application/json' }
+			});
+			for (const header of securityHeaders()) jsonError.headers.set(header[0], header[1]);
+			return jsonError;
+		}
 	}
+
+	for (const [name, value] of securityHeaders()) response.headers.set(name, value);
 	return response;
 };
+
+function securityHeaders(): [string, string][] {
+	const headers: [string, string][] = [
+		['X-Content-Type-Options', 'nosniff'],
+		['X-Frame-Options', 'DENY'],
+		['Referrer-Policy', 'same-origin'],
+		['Permissions-Policy', 'camera=(), microphone=(), geolocation=()'],
+		['Cross-Origin-Opener-Policy', 'same-origin']
+	];
+	if (isProduction())
+		headers.push(['Strict-Transport-Security', 'max-age=31536000; includeSubDomains']);
+	return headers;
+}

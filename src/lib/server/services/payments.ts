@@ -58,12 +58,47 @@ export async function listPayments(db: Db, weddingId: string, limit = 200): Prom
 		.limit(limit);
 }
 
-export async function paymentsForItem(db: Db, weddingId: string, budgetItemId: string) {
+export async function paymentsForItem(
+	db: Db,
+	weddingId: string,
+	budgetItemId: string
+): Promise<PaymentRow[]> {
 	return db
-		.select()
+		.select({
+			id: payments.id,
+			budgetItemId: payments.budgetItemId,
+			budgetItemTitle: budgetItems.title,
+			amount: payments.amount,
+			paidAt: payments.paidAt,
+			payerUserId: payments.payerUserId,
+			payerName: users.displayName,
+			fundingSourceId: payments.fundingSourceId,
+			fundingSourceName: fundingSources.name,
+			paymentMethod: payments.paymentMethod,
+			referenceNumber: payments.referenceNumber,
+			notes: payments.notes,
+			createdBy: payments.createdBy,
+			createdByName: sql<
+				string | null
+			>`(select display_name from users where users.id = ${payments.createdBy})`,
+			createdAt: payments.createdAt
+		})
 		.from(payments)
+		.innerJoin(budgetItems, eq(budgetItems.id, payments.budgetItemId))
+		.leftJoin(users, eq(users.id, payments.payerUserId))
+		.leftJoin(fundingSources, eq(fundingSources.id, payments.fundingSourceId))
 		.where(and(eq(payments.weddingId, weddingId), eq(payments.budgetItemId, budgetItemId)))
 		.orderBy(desc(payments.paidAt));
+}
+
+/** Returns the payment when it belongs to the wedding, otherwise null. */
+export async function getPayment(db: Db, weddingId: string, id: string) {
+	const rows = await db
+		.select()
+		.from(payments)
+		.where(and(eq(payments.weddingId, weddingId), eq(payments.id, id)))
+		.limit(1);
+	return rows[0] ?? null;
 }
 
 export interface PaymentInput {

@@ -95,6 +95,16 @@ export async function listCategories(db: Db, weddingId: string) {
 		.orderBy(asc(budgetCategories.sortOrder), asc(budgetCategories.name));
 }
 
+/** Returns the category when it belongs to the wedding, otherwise null. */
+export async function getCategory(db: Db, weddingId: string, id: string) {
+	const rows = await db
+		.select()
+		.from(budgetCategories)
+		.where(and(eq(budgetCategories.weddingId, weddingId), eq(budgetCategories.id, id)))
+		.limit(1);
+	return rows[0] ?? null;
+}
+
 export async function createCategory(db: Db, weddingId: string, name: string): Promise<string> {
 	const id = crypto.randomUUID();
 	const max = await db
@@ -338,18 +348,54 @@ export async function listFundingSources(db: Db, weddingId: string) {
 		.orderBy(asc(fundingSources.name));
 }
 
+/** Returns the funding source when it belongs to the wedding, otherwise null. */
+export async function getFundingSource(db: Db, weddingId: string, id: string) {
+	const rows = await db
+		.select()
+		.from(fundingSources)
+		.where(and(eq(fundingSources.weddingId, weddingId), eq(fundingSources.id, id)))
+		.limit(1);
+	return rows[0] ?? null;
+}
+
+export interface FundingSourceInput {
+	name: string;
+	ownershipType: 'shared' | 'individual';
+	ownerUserId?: string;
+	notes?: string;
+}
+
+/** An individual funding source may only be owned by an active member of this wedding. */
+function assertFundingOwner(db: Db, weddingId: string, input: FundingSourceInput): void {
+	if (input.ownershipType !== 'individual') return;
+	if (
+		!input.ownerUserId ||
+		!db
+			.select({ id: weddingMembers.id })
+			.from(weddingMembers)
+			.innerJoin(users, eq(users.id, weddingMembers.userId))
+			.where(
+				and(
+					eq(weddingMembers.weddingId, weddingId),
+					eq(weddingMembers.userId, input.ownerUserId),
+					eq(weddingMembers.status, 'active'),
+					eq(users.status, 'active')
+				)
+			)
+			.get()
+	) {
+		throw new Error('INVALID_OWNER');
+	}
+}
+
 export async function createFundingSource(
 	db: Db,
 	ctx: { weddingId: string; userId: string },
-	input: {
-		name: string;
-		ownershipType: 'shared' | 'individual';
-		ownerUserId?: string;
-		notes?: string;
-	}
+	input: FundingSourceInput
 ): Promise<string> {
 	const id = crypto.randomUUID();
 	db.transaction((tx) => {
+		assertFundingOwner(tx, ctx.weddingId, input);
 		tx.insert(fundingSources)
 			.values({
 				id,
@@ -370,6 +416,42 @@ export async function createFundingSource(
 		});
 	});
 	return id;
+}
+
+/** Full replacement of the editable fields. Archived sources are not edited. */
+export function updateFundingSource(
+	db: Db,
+	ctx: { weddingId: string; userId: string },
+	id: string,
+	input: FundingSourceInput
+): void {
+	db.transaction((tx) => {
+		const existing = tx
+			.select({ id: fundingSources.id })
+			.from(fundingSources)
+			.where(and(eq(fundingSources.weddingId, ctx.weddingId), eq(fundingSources.id, id)))
+			.get();
+		if (!existing) throw new Error('NOT_FOUND');
+		assertFundingOwner(tx, ctx.weddingId, input);
+		tx.update(fundingSources)
+			.set({
+				name: input.name,
+				ownershipType: input.ownershipType,
+				ownerUserId: input.ownershipType === 'individual' ? input.ownerUserId : null,
+				notes: input.notes ?? null,
+				updatedAt: new Date()
+			})
+			.where(and(eq(fundingSources.weddingId, ctx.weddingId), eq(fundingSources.id, id)))
+			.run();
+		logActivity(tx, {
+			weddingId: ctx.weddingId,
+			actorUserId: ctx.userId,
+			action: 'funding_source.updated',
+			entityType: 'funding_source',
+			entityId: id,
+			summary: `Memperbarui sumber dana "${input.name}".`
+		});
+	});
 }
 
 export async function archiveFundingSource(

@@ -20,6 +20,7 @@ Isi `.env`:
 - `DATABASE_PATH` dan `UPLOAD_DIR`: disk lokal, bukan folder sinkronisasi cloud atau network share.
 - `SETUP_TOKEN`: acak, minimal 16 karakter. Kosongkan untuk menonaktifkan endpoint setup setelah akun pertama ada.
 - `APP_ORIGIN`: origin publik. Di development `http://localhost:5173`.
+- `ORIGIN`: wajib saat menjalankan `node build` tanpa compose, nilainya **sama persis** dengan `APP_ORIGIN`. adapter-node memakai ini untuk menyusun `event.url`; kalau berbeda, form POST multipart ditolak SvelteKit sebagai cross-site.
 - `IP_HASH_SECRET`: untuk rate limit tanpa menyimpan IP mentah.
 
 Bangkitkan token:

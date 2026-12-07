@@ -119,7 +119,8 @@ export function updateVendor(
 	ctx: { weddingId: string; userId: string },
 	id: string,
 	input: VendorInput
-): void {
+): boolean {
+	let applied = false;
 	db.transaction((tx) => {
 		const result = tx
 			.update(vendors)
@@ -147,7 +148,9 @@ export function updateVendor(
 			entityId: id,
 			summary: `Memperbarui vendor "${input.name}".`
 		});
+		applied = true;
 	});
+	return applied;
 }
 
 /** Vendors are archived via status, keeping their quotes and payment references valid. */
@@ -155,7 +158,8 @@ export function archiveVendor(
 	db: Db,
 	ctx: { weddingId: string; userId: string },
 	id: string
-): void {
+): boolean {
+	let applied = false;
 	db.transaction((tx) => {
 		const result = tx
 			.update(vendors)
@@ -171,7 +175,9 @@ export function archiveVendor(
 			entityId: id,
 			summary: 'Mengarsipkan vendor.'
 		});
+		applied = true;
 	});
+	return applied;
 }
 
 export interface QuoteInput {
@@ -259,7 +265,8 @@ export function updateQuote(
 	ctx: { weddingId: string; userId: string },
 	id: string,
 	input: QuoteInput
-): void {
+): boolean {
+	let applied = false;
 	db.transaction((tx) => {
 		requireVendor(tx, ctx.weddingId, input.vendorId);
 		const result = tx
@@ -290,10 +297,17 @@ export function updateQuote(
 			entityId: id,
 			summary: `Memperbarui penawaran "${input.packageName}".`
 		});
+		applied = true;
 	});
+	return applied;
 }
 
-export function deleteQuote(db: Db, ctx: { weddingId: string; userId: string }, id: string): void {
+export function deleteQuote(
+	db: Db,
+	ctx: { weddingId: string; userId: string },
+	id: string
+): boolean {
+	let applied = false;
 	db.transaction((tx) => {
 		const result = tx
 			.delete(vendorQuotes)
@@ -308,11 +322,18 @@ export function deleteQuote(db: Db, ctx: { weddingId: string; userId: string }, 
 			entityId: id,
 			summary: 'Menghapus penawaran vendor.'
 		});
+		applied = true;
 	});
+	return applied;
 }
 
 /** Mark one quote as selected and demote other selected quotes of the same vendor. */
-export function selectQuote(db: Db, ctx: { weddingId: string; userId: string }, id: string): void {
+export function selectQuote(
+	db: Db,
+	ctx: { weddingId: string; userId: string },
+	id: string
+): boolean {
+	let applied = false;
 	db.transaction((tx) => {
 		const quote = tx
 			.select({ vendorId: vendorQuotes.vendorId, packageName: vendorQuotes.packageName })
@@ -342,5 +363,7 @@ export function selectQuote(db: Db, ctx: { weddingId: string; userId: string }, 
 			entityId: id,
 			summary: `Memilih penawaran "${quote.packageName}".`
 		});
+		applied = true;
 	});
+	return applied;
 }

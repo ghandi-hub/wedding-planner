@@ -101,13 +101,25 @@ export async function createChecklistCategory(
 	return id;
 }
 
+export type TaskStatus = 'todo' | 'in_progress' | 'done' | 'cancelled';
+
+/** Legal status moves. Anything else is a conflict, not a validation error. */
+export const TASK_STATUS_TRANSITIONS: Record<TaskStatus, TaskStatus[]> = {
+	todo: ['in_progress', 'done', 'cancelled'],
+	in_progress: ['todo', 'done', 'cancelled'],
+	done: ['todo', 'cancelled'],
+	cancelled: ['todo']
+};
+
+export class InvalidTaskTransitionError extends Error {}
+
 export interface TaskInput {
 	categoryId: string;
 	title: string;
 	description?: string;
 	dueDate: Date | null;
 	priority: 'low' | 'medium' | 'high';
-	status: 'todo' | 'in_progress' | 'done' | 'cancelled';
+	status: TaskStatus;
 	assigneeType: 'both' | 'user';
 	assigneeUserId?: string;
 }
@@ -130,11 +142,13 @@ function requireTaskReferences(db: Pick<Db, 'select'>, weddingId: string, input:
 			db
 				.select({ id: weddingMembers.id })
 				.from(weddingMembers)
+				.innerJoin(users, eq(users.id, weddingMembers.userId))
 				.where(
 					and(
 						eq(weddingMembers.weddingId, weddingId),
 						eq(weddingMembers.userId, input.assigneeUserId),
-						eq(weddingMembers.status, 'active')
+						eq(weddingMembers.status, 'active'),
+						eq(users.status, 'active')
 					)
 				)
 				.get();
@@ -184,7 +198,8 @@ export function updateTask(
 	ctx: { weddingId: string; userId: string },
 	id: string,
 	input: TaskInput
-): void {
+): boolean {
+	let applied = false;
 	db.transaction((tx) => {
 		requireTaskReferences(tx, ctx.weddingId, input);
 		const before = tx
@@ -222,10 +237,67 @@ export function updateTask(
 			entityId: id,
 			summary: `Memperbarui tugas "${input.title}".`
 		});
+		applied = true;
 	});
+	return applied;
 }
 
-export function toggleTask(db: Db, ctx: { weddingId: string; userId: string }, id: string): void {
+/**
+ * Move one task to a new status, refusing moves the workflow does not allow.
+ * Throws InvalidTaskTransitionError so the API can answer 409 instead of 400.
+ */
+export function transitionTask(
+	db: Db,
+	ctx: { weddingId: string; userId: string },
+	id: string,
+	next: TaskStatus
+): boolean {
+	let applied = false;
+	db.transaction((tx) => {
+		const task = tx
+			.select({
+				title: checklistTasks.title,
+				status: checklistTasks.status,
+				completedAt: checklistTasks.completedAt
+			})
+			.from(checklistTasks)
+			.where(and(eq(checklistTasks.weddingId, ctx.weddingId), eq(checklistTasks.id, id)))
+			.all()[0];
+		if (!task) return;
+		const current = task.status as TaskStatus;
+		if (current === next) {
+			applied = true;
+			return;
+		}
+		if (!TASK_STATUS_TRANSITIONS[current].includes(next)) {
+			throw new InvalidTaskTransitionError(
+				`Status "${TASK_STATUS_LABEL[current]}" tidak dapat diubah menjadi "${TASK_STATUS_LABEL[next]}".`
+			);
+		}
+		const completedAt = next === 'done' ? (task.completedAt ?? new Date()) : null;
+		tx.update(checklistTasks)
+			.set({ status: next, completedAt, updatedBy: ctx.userId, updatedAt: new Date() })
+			.where(and(eq(checklistTasks.weddingId, ctx.weddingId), eq(checklistTasks.id, id)))
+			.run();
+		logActivity(tx, {
+			weddingId: ctx.weddingId,
+			actorUserId: ctx.userId,
+			action: next === 'done' ? 'checklist_task.completed' : 'checklist_task.status_changed',
+			entityType: 'checklist_task',
+			entityId: id,
+			summary: `Mengubah status tugas "${task.title}" menjadi "${TASK_STATUS_LABEL[next]}".`
+		});
+		applied = true;
+	});
+	return applied;
+}
+
+export function toggleTask(
+	db: Db,
+	ctx: { weddingId: string; userId: string },
+	id: string
+): boolean {
+	let applied = false;
 	db.transaction((tx) => {
 		const task = tx
 			.select({ title: checklistTasks.title, status: checklistTasks.status })
@@ -233,7 +305,7 @@ export function toggleTask(db: Db, ctx: { weddingId: string; userId: string }, i
 			.where(and(eq(checklistTasks.weddingId, ctx.weddingId), eq(checklistTasks.id, id)))
 			.all()[0];
 		if (!task) return;
-		const next = task.status === 'done' ? 'todo' : 'done';
+		const next = task.status === 'done' || task.status === 'cancelled' ? 'todo' : 'done';
 		tx.update(checklistTasks)
 			.set({
 				status: next,
@@ -254,10 +326,17 @@ export function toggleTask(db: Db, ctx: { weddingId: string; userId: string }, i
 					? `Menyelesaikan tugas "${task.title}".`
 					: `Membuka lagi tugas "${task.title}".`
 		});
+		applied = true;
 	});
+	return applied;
 }
 
-export function deleteTask(db: Db, ctx: { weddingId: string; userId: string }, id: string): void {
+export function deleteTask(
+	db: Db,
+	ctx: { weddingId: string; userId: string },
+	id: string
+): boolean {
+	let applied = false;
 	db.transaction((tx) => {
 		const task = tx
 			.select({ title: checklistTasks.title })
@@ -276,5 +355,7 @@ export function deleteTask(db: Db, ctx: { weddingId: string; userId: string }, i
 			entityId: id,
 			summary: `Menghapus tugas "${task?.title ?? ''}".`
 		});
+		applied = true;
 	});
+	return applied;
 }

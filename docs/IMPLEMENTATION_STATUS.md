@@ -43,8 +43,12 @@ Migration dan auth API sedang dikerjakan. Rincian formula dashboard selain pemis
 
 ## Known limitations
 
-Build sukses dan smoke test tidak sama dengan siap produksi. Yang sudah terbukti: migration jalan saat start, setup/login/logout/me, undangan dan penerimaan, rate limit (429 setelah 8 percobaan), penolakan lintas situs tanpa Origin yang cocok, serta backup `VACUUM INTO` dan restore sampai login berhasil.
+Build sukses dan smoke test tidak sama dengan siap produksi. Yang sudah terbukti:
 
-Yang belum terbukti atau belum ada: UI, docker build dan runtime, Cloudflare Tunnel, upload dokumen, route bisnis anggaran/vendor/checklist, dashboard, E2E Playwright, serta hardening constraint (CHECK enum, komposit FK per wedding, batas dua anggota di DB).
+- Migration jalan saat start; setup/login/logout/me; undangan dan penerimaan; rate limit (429 setelah 8 percobaan); penolakan lintas situs tanpa Origin yang cocok; backup `VACUUM INTO` dan restore sampai login berhasil.
+- Smoke HTTP penuh pada `node build` (port 3314, DB baru): setup salah token `403`, setup benar `201`, setup kedua `409`; `/api/auth/me` -> `owner`; kategori anggaran `201`; item `201`; sumber dana `201`; pembayaran `201` dan muncul di `GET /api/payments`; nominal negatif `400`; id asing `400` "tidak ditemukan di workspace ini"; `DELETE` pembayaran tanpa body `200` lalu `404`; vendor `201`; dua quote `201`; compare `200`; select `200`; kategori checklist `200`; tugas `201`; status `done` `200`; upload PNG `201`; download `200` `image/png` `attachment` dengan byte identik; hapus `200` lalu `404`; PNG palsu `415`; PDF berisi byte PNG `415`; logout `200`; `/me` `401`. Nol respons 5xx.
+- Endpoint API tak dikenal kini menjawab JSON `404` (catch-all `src/routes/api/[...rest]`), dan error API tidak lagi dirender sebagai halaman HTML.
 
-Audit finance belum lengkap: authorization aktor pada layanan operasional masih mengandalkan pemanggil/route. Update/delete pembayaran belum diuji menyeluruh; funding source mutations dan agregasi perlu audit lanjutan. Test memakai schema fixture minimal, belum migration final. Jangan expose layanan sampai route, validasi, migration, dan tes integrasi lengkap.
+Yang belum terbukti atau belum ada: UI, docker build dan runtime, Cloudflare Tunnel, dashboard, E2E Playwright di browser, serta hardening constraint (CHECK enum, komposit FK per wedding, batas dua anggota di DB).
+
+Audit finance: otorisasi aktor sudah di route (session + membership), dan validasi cross-workspace berjalan di dalam transaksi. Agregasi laporan dan pagination daftar masih sederhana; perlu audit lanjutan sebelum volume data besar.
