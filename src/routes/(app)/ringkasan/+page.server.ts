@@ -1,10 +1,13 @@
 import { desc, eq } from 'drizzle-orm';
-import type { PageServerLoad } from './$types';
+import { fail } from '@sveltejs/kit';
+import type { Actions, PageServerLoad } from './$types';
 import { getDb } from '$lib/server/db/client';
 import { activityLogs, users } from '$lib/server/db/schema';
 import { budgetSummary, categoryBreakdown } from '$lib/server/services/budgets';
 import { listChecklist } from '$lib/server/services/checklists';
 import { listVendors } from '$lib/server/services/vendors';
+import { updateWeddingDetails } from '$lib/server/services/weddings';
+import { parseDateInput } from '$lib/format';
 
 export const load: PageServerLoad = async ({ parent }) => {
 	const { wedding } = await parent();
@@ -37,4 +40,33 @@ export const load: PageServerLoad = async ({ parent }) => {
 		.slice(0, 5);
 
 	return { summary, categories, tasks: openTasks, activity, vendors };
+};
+
+export const actions: Actions = {
+	updateWedding: async ({ request, locals }) => {
+		if (!locals.wedding || !locals.user) return fail(401, { error: 'Sesi tidak valid.' });
+		const form = await request.formData();
+		const dateRaw = String(form.get('weddingDate') ?? '').trim();
+		const weddingDate = dateRaw ? parseDateInput(dateRaw) : null;
+		if (dateRaw && weddingDate === null)
+			return fail(400, { error: 'Tanggal pernikahan tidak valid.' });
+		try {
+			updateWeddingDetails(
+				getDb(),
+				{ weddingId: locals.wedding.id, userId: locals.user.id },
+				{
+					title: String(form.get('title') ?? '').trim() || undefined,
+					weddingDate,
+					location: String(form.get('location') ?? '').trim()
+				}
+			);
+		} catch (error) {
+			const code = error instanceof Error ? error.message : '';
+			return fail(400, {
+				error:
+					code === 'INVALID_TITLE' ? 'Judul pernikahan tidak valid.' : 'Perubahan gagal disimpan.'
+			});
+		}
+		return { ok: true, wedding: true };
+	}
 };

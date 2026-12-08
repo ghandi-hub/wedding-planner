@@ -1,8 +1,11 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import Icon from '$lib/components/Icon.svelte';
-	import { formatIdr, formatShortDate } from '$lib/format';
+	import { formatIdr, formatShortDate, toDateInputValue } from '$lib/format';
 
 	let { data }: { data: any } = $props();
+
+	let weddingDialog: HTMLDialogElement | undefined = $state();
 
 	const s = $derived(data.summary ?? { plannedTotal: 0, committedTotal: 0, paidTotal: 0 });
 	const remaining = $derived(Math.max(s.plannedTotal - s.paidTotal, 0));
@@ -97,6 +100,15 @@
 						</span>
 					</div>
 				</div>
+				<button
+					type="button"
+					class="btn-outline"
+					onclick={() => weddingDialog?.showModal()}
+					aria-label="Ubah detail pernikahan"
+				>
+					<Icon symbol="edit" size={18} />
+					<span>Ubah Tanggal</span>
+				</button>
 				<a href="/transaksi" class="btn-primary">
 					<Icon symbol="add" size={18} />
 					<span>Catat Pembayaran</span>
@@ -341,3 +353,57 @@
 		</div>
 	</section>
 </div>
+
+<dialog bind:this={weddingDialog} class="dialog">
+	<form
+		method="POST"
+		action="?/updateWedding"
+		use:enhance={() =>
+			async ({ update }) => {
+				await update();
+				weddingDialog?.close();
+			}}
+		class="flex flex-col gap-gutter-md"
+	>
+		<h3 class="font-headline text-headline-sm text-on-surface">Ubah detail pernikahan</h3>
+		<div class="flex flex-col gap-gutter-md">
+			<div>
+				<label class="field-label" for="wed-title">Judul pernikahan</label>
+				<input
+					class="field"
+					id="wed-title"
+					name="title"
+					maxlength={120}
+					value={data.wedding?.title ?? ''}
+				/>
+			</div>
+			<div>
+				<label class="field-label" for="wed-date">Tanggal akad</label>
+				<input
+					class="field"
+					id="wed-date"
+					name="weddingDate"
+					type="date"
+					value={data.wedding?.weddingDate
+						? toDateInputValue(new Date(data.wedding.weddingDate))
+						: ''}
+				/>
+			</div>
+			<div>
+				<label class="field-label" for="wed-location">Lokasi</label>
+				<input
+					class="field"
+					id="wed-location"
+					name="location"
+					maxlength={200}
+					value={data.wedding?.location ?? ''}
+				/>
+			</div>
+		</div>
+		<div class="flex justify-end gap-gutter-sm">
+			<button type="button" class="btn-outline" onclick={() => weddingDialog?.close()}>Batal</button
+			>
+			<button type="submit" class="btn-primary">Simpan perubahan</button>
+		</div>
+	</form>
+</dialog>
