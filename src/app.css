@@ -332,6 +332,11 @@
 	}
 
 	.dialog {
+		position: fixed;
+		inset: 0;
+		margin: auto;
+		max-height: calc(100dvh - 32px);
+		overflow-y: auto;
 		border: none;
 		border-radius: var(--radius-lg);
 		padding: 0;
