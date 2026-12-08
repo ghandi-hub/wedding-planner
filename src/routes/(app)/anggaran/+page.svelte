@@ -156,10 +156,14 @@
 									{/if}
 								{/if}
 							</div>
-							<div class="md:col-span-2 md:text-right font-body text-body-md tabular-nums">
+							<div
+								class="md:col-span-2 md:text-right font-body text-body-md tabular-nums max-md:col-span-2"
+							>
 								{formatIdr(item.plannedAmount)}
 							</div>
-							<div class="md:col-span-2 md:text-right font-body text-body-md tabular-nums">
+							<div
+								class="md:col-span-2 md:text-right font-body text-body-md tabular-nums max-md:col-span-2"
+							>
 								{formatIdr(item.paidAmount)}
 								<div
 									class="w-full h-1.5 rounded-full bg-surface-container-high mt-1 overflow-hidden md:hidden"
@@ -170,7 +174,7 @@
 									></div>
 								</div>
 							</div>
-							<div class="md:col-span-2 flex flex-wrap gap-1">
+							<div class="md:col-span-2 flex flex-wrap gap-1 max-md:col-span-2">
 								<span class="pill bg-surface-container text-on-surface-variant"
 									>{payStatus[item.paymentStatus] ?? item.paymentStatus}</span
 								>
