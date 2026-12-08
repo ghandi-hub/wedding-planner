@@ -98,7 +98,7 @@
 			{/each}
 		</div>
 
-		<div class="lg:col-span-9 surface-card overflow-hidden">
+		<div class="lg:col-span-9 surface-card">
 			<div
 				class="hidden md:grid grid-cols-12 gap-gutter-sm px-gutter-lg py-gutter-sm border-b border-outline-variant font-label text-label-md text-on-surface-variant"
 			>
@@ -111,7 +111,7 @@
 			<ul class="divide-y divide-outline-variant">
 				{#each visible as item (item.id)}
 					<li
-						class="px-gutter-md lg:px-gutter-lg py-gutter-md hover:bg-surface-container-low transition-colors"
+						class="px-gutter-md lg:px-gutter-lg py-gutter-md hover:bg-surface-container-low transition-colors last:rounded-b-[15px]"
 					>
 						<div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-sm md:items-center">
 							<div class="md:col-span-5">
