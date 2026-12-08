@@ -37,7 +37,7 @@
 	let categoryDialog: HTMLDialogElement | undefined = $state();
 	let itemDialog: HTMLDialogElement | undefined = $state();
 	let editing: any | null = $state();
-	let showCategories = $state(false);
+	let categoryListDialog: HTMLDialogElement | undefined = $state();
 
 	function openEdit(item: any) {
 		editing = item;
@@ -96,12 +96,11 @@
 					<button
 						type="button"
 						class="btn-outline mt-gutter-sm self-start"
-						aria-expanded={showCategories}
-						aria-controls="panel-kategori"
-						onclick={() => (showCategories = !showCategories)}
+						aria-haspopup="dialog"
+						onclick={() => categoryListDialog?.showModal()}
 					>
-						<Icon symbol={showCategories ? 'expand_less' : 'category'} size={16} />
-						<span>{showCategories ? 'Sembunyikan Detail' : 'Detail Kategori'}</span>
+						<Icon symbol="category" size={16} />
+						<span>Detail Kategori</span>
 					</button>
 				{/if}
 			</article>
@@ -109,36 +108,26 @@
 	</section>
 
 	<section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
-		{#if showCategories}
-			<div
-				id="panel-kategori"
-				class="lg:col-span-3 surface-card p-gutter-md flex flex-col gap-gutter-xs"
-			>
-				<h3 class="font-title text-title-md text-on-surface px-gutter-sm pt-gutter-xs pb-gutter-sm">
-					Kategori
-				</h3>
-				<a href="/anggaran" class="cat-row" class:bg-surface-container={!data.categoryFilter}>
-					<span>Semua</span><span class="tabular-nums">{items.length}</span>
-				</a>
-				{#each categories as category (category.categoryId)}
-					<a
-						href={`/anggaran?kategori=${category.categoryId}`}
-						class="cat-row"
-						class:bg-surface-container={data.categoryFilter === category.categoryId}
+		<div class="lg:col-span-3 surface-card p-gutter-md flex flex-col gap-gutter-xs">
+			<h3 class="font-title text-title-md text-on-surface px-gutter-sm pt-gutter-xs pb-gutter-sm">
+				Kategori
+			</h3>
+			<a href="/anggaran" class="cat-row" class:bg-surface-container={!data.categoryFilter}>
+				<span>Semua</span><span class="tabular-nums">{items.length}</span>
+			</a>
+			{#each categories as category (category.categoryId)}
+				<a
+					href={`/anggaran?kategori=${category.categoryId}`}
+					class="cat-row"
+					class:bg-surface-container={data.categoryFilter === category.categoryId}
+				>
+					<span>{category.name}</span><span class="tabular-nums">{formatIdr(category.planned)}</span
 					>
-						<span>{category.name}</span><span class="tabular-nums"
-							>{formatIdr(category.planned)}</span
-						>
-					</a>
-				{/each}
-			</div>
-		{/if}
+				</a>
+			{/each}
+		</div>
 
-		<div
-			class="surface-card"
-			class:lg:col-span-9={showCategories}
-			class:lg:col-span-12={!showCategories}
-		>
+		<div class="lg:col-span-9 surface-card">
 			<div
 				class="hidden md:grid grid-cols-12 gap-gutter-sm px-gutter-lg py-gutter-sm border-b border-outline-variant font-label text-label-md text-on-surface-variant"
 			>
@@ -370,4 +359,49 @@
 			<button type="submit" class="btn-primary">Simpan item</button>
 		</div>
 	</form>
+</dialog>
+
+<dialog bind:this={categoryListDialog} class="dialog">
+	<div class="flex flex-col gap-gutter-md">
+		<h3 class="font-headline text-headline-sm text-on-surface">Detail kategori</h3>
+		<p class="font-body text-body-sm text-on-surface-variant -mt-gutter-sm">
+			Rencana per kategori dari total {formatIdr(s.plannedTotal)}.
+		</p>
+		<ul class="divide-y divide-outline-variant max-h-[50dvh] overflow-y-auto">
+			<li>
+				<a
+					href="/anggaran"
+					class="cat-row"
+					class:bg-surface-container={!data.categoryFilter}
+					onclick={() => categoryListDialog?.close()}
+				>
+					<span class="font-title text-title-sm">Semua kategori</span>
+					<span class="tabular-nums">{formatIdr(s.plannedTotal)}</span>
+				</a>
+			</li>
+			{#each categories as category (category.categoryId)}
+				<li>
+					<a
+						href={`/anggaran?kategori=${category.categoryId}`}
+						class="cat-row"
+						class:bg-surface-container={data.categoryFilter === category.categoryId}
+						onclick={() => categoryListDialog?.close()}
+					>
+						<span class="flex flex-col">
+							<span class="font-title text-title-sm">{category.name}</span>
+							<span class="font-body text-body-xs text-on-surface-variant"
+								>{pct(category.planned, s.plannedTotal)}% dari total rencana</span
+							>
+						</span>
+						<span class="tabular-nums">{formatIdr(category.planned)}</span>
+					</a>
+				</li>
+			{/each}
+		</ul>
+		<div class="flex justify-end">
+			<button type="button" class="btn-outline" onclick={() => categoryListDialog?.close()}
+				>Tutup</button
+			>
+		</div>
+	</div>
 </dialog>
