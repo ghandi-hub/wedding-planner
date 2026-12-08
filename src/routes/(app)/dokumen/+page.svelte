@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Icon from '$lib/components/Icon.svelte';
+	import { backdropClose } from '$lib/actions/backdrop-close';
 	import { formatShortDate } from '$lib/format';
 
 	let { data, form }: { data: any; form: any } = $props();
@@ -85,7 +86,7 @@
 	</section>
 </div>
 
-<dialog bind:this={dialog} class="dialog">
+<dialog bind:this={dialog} class="dialog" use:backdropClose>
 	<form
 		method="POST"
 		action="?/upload"

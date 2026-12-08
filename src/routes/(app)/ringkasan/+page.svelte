@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Icon from '$lib/components/Icon.svelte';
+	import { backdropClose } from '$lib/actions/backdrop-close';
 	import { formatIdr, formatShortDate, toDateInputValue } from '$lib/format';
 
 	let { data }: { data: any } = $props();
@@ -351,7 +352,7 @@
 	</section>
 </div>
 
-<dialog bind:this={weddingDialog} class="dialog">
+<dialog bind:this={weddingDialog} class="dialog" use:backdropClose>
 	<form
 		method="POST"
 		action="?/updateWedding"

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Icon from '$lib/components/Icon.svelte';
+	import { backdropClose } from '$lib/actions/backdrop-close';
 	import { formatIdr, formatShortDate, shortUrlLabel, urlOrNull } from '$lib/format';
 
 	let { data, form }: { data: any; form: any } = $props();
@@ -179,7 +180,7 @@
 	</section>
 </div>
 
-<dialog bind:this={categoryDialog} class="dialog">
+<dialog bind:this={categoryDialog} class="dialog" use:backdropClose>
 	<form method="POST" action="?/addCategory" use:enhance class="flex flex-col gap-gutter-md">
 		<h3 class="font-headline text-headline-sm text-on-surface">Kategori checklist</h3>
 		<div>
@@ -202,7 +203,7 @@
 	</form>
 </dialog>
 
-<dialog bind:this={taskDialog} class="dialog">
+<dialog bind:this={taskDialog} class="dialog" use:backdropClose>
 	<form method="POST" action="?/addTask" use:enhance class="flex flex-col gap-gutter-md">
 		<h3 class="font-headline text-headline-sm text-on-surface">Tugas baru</h3>
 		<div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">

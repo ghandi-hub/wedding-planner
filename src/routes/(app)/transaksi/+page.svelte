@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Icon from '$lib/components/Icon.svelte';
+	import { backdropClose } from '$lib/actions/backdrop-close';
 	import { formatIdr, formatShortDate, toDateInputValue } from '$lib/format';
 
 	let { data, form }: { data: any; form: any } = $props();
@@ -217,7 +218,7 @@
 	</section>
 </div>
 
-<dialog bind:this={dialog} class="dialog">
+<dialog bind:this={dialog} class="dialog" use:backdropClose>
 	<form method="POST" action="?/addPayment" use:enhance class="flex flex-col gap-gutter-md">
 		<h3 class="font-headline text-headline-sm text-on-surface">Catat pembayaran</h3>
 		<div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
@@ -286,7 +287,7 @@
 	</form>
 </dialog>
 
-<dialog bind:this={sourceDialog} class="dialog">
+<dialog bind:this={sourceDialog} class="dialog" use:backdropClose>
 	<form
 		method="POST"
 		action="?/addSource"
@@ -349,7 +350,7 @@
 	</form>
 </dialog>
 
-<dialog bind:this={editDialog} class="dialog">
+<dialog bind:this={editDialog} class="dialog" use:backdropClose>
 	{#if editId}
 		<form
 			method="POST"

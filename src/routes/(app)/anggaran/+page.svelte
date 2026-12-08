@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Icon from '$lib/components/Icon.svelte';
+	import { backdropClose } from '$lib/actions/backdrop-close';
 	import {
 		formatIdr,
 		formatShortDate,
@@ -108,7 +109,7 @@
 							aria-haspopup="dialog"
 							onclick={() => categoryListDialog?.showModal()}
 						>
-							<span>Detail Kategori</span>
+							<span>Detail</span>
 						</button>
 					{/if}
 				</div>
@@ -223,7 +224,7 @@
 	</section>
 </div>
 
-<dialog bind:this={categoryDialog} id="form-kategori" class="dialog">
+<dialog bind:this={categoryDialog} id="form-kategori" class="dialog" use:backdropClose>
 	<form method="POST" action="?/addCategory" use:enhance class="flex flex-col gap-gutter-md">
 		<h3 class="font-headline text-headline-sm text-on-surface">Kategori baru</h3>
 		<div>
@@ -246,7 +247,7 @@
 	</form>
 </dialog>
 
-<dialog bind:this={itemDialog} id="form-item" class="dialog">
+<dialog bind:this={itemDialog} id="form-item" class="dialog" use:backdropClose>
 	<form
 		method="POST"
 		action={editing ? '?/updateItem' : '?/addItem'}
@@ -355,9 +356,9 @@
 	</form>
 </dialog>
 
-<dialog bind:this={categoryListDialog} class="dialog">
+<dialog bind:this={categoryListDialog} class="dialog" use:backdropClose>
 	<div class="p-gutter-lg flex flex-col gap-gutter-md">
-		<h3 class="font-headline text-headline-sm text-on-surface">Detail kategori</h3>
+		<h3 class="font-headline text-headline-sm text-on-surface">Detail Kategori</h3>
 		<p class="font-body text-body-sm text-on-surface-variant -mt-gutter-sm">
 			Rencana per kategori dari total {formatIdr(s.plannedTotal)}.
 		</p>
