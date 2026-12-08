@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Icon from '$lib/components/Icon.svelte';
-	import { formatIdr, formatShortDate, urlOrNull } from '$lib/format';
+	import { formatIdr, formatShortDate, shortUrlLabel, urlOrNull } from '$lib/format';
 
 	let { data, form }: { data: any; form: any } = $props();
 
@@ -141,9 +141,9 @@
 											{href}
 											target="_blank"
 											rel="noopener noreferrer"
-											class="font-body text-body-sm text-primary underline decoration-outline-variant underline-offset-2 break-all hover:decoration-primary"
+											class="font-body text-body-sm text-blue-700 underline decoration-blue-700/40 underline-offset-2 hover:text-blue-900"
 										>
-											{href}
+											{shortUrlLabel(href)}
 										</a>
 									{:else}
 										<p class="font-body text-body-sm text-on-surface-variant">
