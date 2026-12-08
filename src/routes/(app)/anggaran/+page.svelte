@@ -13,9 +13,7 @@
 	);
 	const pct = (part: number, whole: number) =>
 		whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0;
-	const financing = $derived(
-		(data.sources ?? []).reduce((sum: number, src: any) => sum + (src.allocatedAmount ?? 0), 0)
-	);
+	const sources = $derived(data.sources ?? []);
 	const itemStatus: Record<string, string> = {
 		planned: 'Direncanakan',
 		confirmed: 'Terkonfirmasi',
@@ -67,7 +65,7 @@
 	{/if}
 
 	<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
-		{#each [{ label: 'Total Rencana', value: s.plannedTotal, sub: `${items.length} item` }, { label: 'Total Komitmen', value: s.committedTotal, sub: `${pct(s.committedTotal, s.plannedTotal)}% dari rencana` }, { label: 'Sudah Dibayar', value: s.paidTotal, sub: `${pct(s.paidTotal, s.plannedTotal)}% dari rencana` }, { label: 'Sisa Rencana', value: Math.max(s.plannedTotal - s.paidTotal, 0), sub: `Dana siap ${formatIdr(financing)}` }] as card (card.label)}
+		{#each [{ label: 'Total Rencana', value: s.plannedTotal, sub: `${items.length} item` }, { label: 'Total Komitmen', value: s.committedTotal, sub: `${pct(s.committedTotal, s.plannedTotal)}% dari rencana` }, { label: 'Sudah Dibayar', value: s.paidTotal, sub: `${pct(s.paidTotal, s.plannedTotal)}% dari rencana` }, { label: 'Sisa Rencana', value: Math.max(s.plannedTotal - s.paidTotal, 0), sub: `${sources.length} sumber dana terdaftar` }] as card (card.label)}
 			<article class="surface-card p-gutter-lg">
 				<p class="font-label text-label-md text-on-surface-variant">{card.label}</p>
 				<p class="font-headline text-headline-sm text-on-surface tabular-nums mt-gutter-xs">
