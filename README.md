@@ -65,6 +65,14 @@ Variabel lingkungan yang digunakan saat menjalankan build produksi:
 
 Migrasi database berjalan otomatis saat server pertama kali dijalankan.
 
+### Database
+
+Aplikasi memakai satu database SQLite di lokasi `DATABASE_PATH`. Itu bukan server database terpisah: tidak ada port, user, atau service tambahan yang perlu dijalankan.
+
+- Direktori database harus sudah ada dan bisa ditulis oleh proses aplikasi.
+- SQLite membuat tiga berkas di direktori itu: `wedding.db` (data), `wedding.db-wal` (write-ahead log), dan `wedding.db-shm` (shared memory). Ketiganya satu kesatuan. Jangan dipisah, jangan hanya menyalin salah satu.
+- `DATABASE_PATH` menunjuk berkas, sedangkan `UPLOAD_DIR` menunjuk folder untuk dokumen. Keduanya sebaiknya berada di disk yang sama agar satu backup mencakup semua.
+
 ## Menjalankan
 
 ### Pengembangan
@@ -137,13 +145,30 @@ pnpm backup       # backup database (SQLite Online Backup API)
 
 Deployment Docker tersedia. Lihat `docs/DOCKER.md` untuk `Dockerfile` dan `docker compose`.
 
+### Lokasi penyimpanan di server
+
+Gunakan bind mount ke disk lokal, bukan named volume Docker, supaya data mudah di-backup dan dipindah:
+
+```yaml
+services:
+  app:
+    volumes:
+      - /srv/everafter/data:/app/data        # database + WAL + SHM
+      - /srv/everafter/uploads:/app/uploads  # dokumen terunggah
+```
+
+- Disk harus lokal dan persisten: SSD/HDD internal, atau disk USB yang selalu ter-mount tetap. Jangan SMB/NFS, jangan folder sinkronisasi cloud (OneDrive, Google Drive, Dropbox). File locking tidak andal di sana dan SQLite bisa korup.
+- Siapkan direktori dan hak akses sebelum container dijalankan, mis. `mkdir -p /srv/everafter/{data,uploads}` lalu `chown -R <uid>:<gid> /srv/everafter`. Jalankan container sebagai user itu, bukan root.
+- Untuk disk terpisah, daftarkan di `/etc/fstab` dengan opsi `nofail` agar boot tidak menggantung saat disk tidak terpasang.
+
 ## Keamanan
 
 - Semua akses data dibatasi `wedding_id` dari sesi yang tervalidasi (membership guard).
-- SQLite dikonfigurasi dengan foreign_keys, WAL, busy_timeout 5000, synchronous=NORMAL.
-- Jangan commit `.env`, database, folder uploads, backup, atau secret ke repositori.
-- Database harus berada di disk lokal persisten (bukan SMB/NFS atau folder sinkronisasi cloud).
-- Backup via SQLite Online Backup API atau VACUUM INTO, bukan menyalin file utama saat WAL aktif.
+- SQLite dikonfigurasi dengan foreign_keys, WAL, busy_timeout 5000, synchronous=NORMAL. `synchronous=NORMAL` bisa kehilangan transaksi terakhir saat listrik/OS mati mendadak; set `SQLITE_SYNCHRONOUS=FULL` bila butuh durability lebih kuat.
+- Hanya satu proses aplikasi yang boleh membuka database. Jangan jalankan dua container atau replica terhadap berkas yang sama, dan jangan gunakan serverless.
+- Database dan folder uploads wajib di disk lokal persisten (bukan SMB/NFS atau folder sinkronisasi cloud).
+- Jangan commit `.env`, berkas database (termasuk `-wal`/`-shm`), folder uploads, hasil backup, atau secret ke repositori.
+- Backup memakai `VACUUM INTO` yang aman terhadap database aktif (`pnpm backup`, hasil default di `backups/` atau `BACKUP_DIR`), bukan menyalin berkas database saat server berjalan. Restore diuji di mesin terpisah, bukan langsung ke data produksi.
 
 ## Lisensi
 
