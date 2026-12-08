@@ -115,9 +115,7 @@
 						class="btn-primary shrink-0"
 						onclick={() => copyLink(form.inviteUrl)}
 					>
-						<Icon symbol="content_copy" size={18} /><span
-							>{copied ? 'Tersalin' : 'Salin tautan'}</span
-						>
+						<Icon symbol="link" size={18} /><span>{copied ? 'Tersalin' : 'Salin tautan'}</span>
 					</button>
 				</div>
 				{#if copyFailed}
