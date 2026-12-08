@@ -84,6 +84,18 @@
 		</p>
 	{/if}
 
+	{#if data.categoryFilter}
+		{@const activeCategory = categories.find((c: any) => c.categoryId === data.categoryFilter)}
+		<div class="flex flex-wrap items-center gap-gutter-sm">
+			<span class="pill bg-secondary-container text-on-secondary-container">
+				Kategori: {activeCategory?.name ?? 'Terpilih'}
+			</span>
+			<a href="/anggaran" class="font-body text-body-sm font-medium text-blue-700 underline">
+				Tampilkan semua item
+			</a>
+		</div>
+	{/if}
+
 	<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
 		{#each [{ label: 'Total Rencana', value: s.plannedTotal, sub: `${items.length} item` }, { label: 'Total Komitmen', value: s.committedTotal, sub: `${pct(s.committedTotal, s.plannedTotal)}% dari rencana` }, { label: 'Sudah Dibayar', value: s.paidTotal, sub: `${pct(s.paidTotal, s.plannedTotal)}% dari rencana` }, { label: 'Sisa Rencana', value: Math.max(s.plannedTotal - s.paidTotal, 0), sub: `${sources.length} sumber dana • dana siap ${formatIdr(totalBalance)}` }] as card (card.label)}
 			<article class="surface-card p-gutter-lg flex flex-col">
@@ -99,7 +111,6 @@
 						aria-haspopup="dialog"
 						onclick={() => categoryListDialog?.showModal()}
 					>
-						<Icon symbol="category" size={16} />
 						<span>Detail Kategori</span>
 					</button>
 				{/if}
@@ -107,27 +118,8 @@
 		{/each}
 	</section>
 
-	<section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
-		<div class="lg:col-span-3 surface-card p-gutter-md flex flex-col gap-gutter-xs">
-			<h3 class="font-title text-title-md text-on-surface px-gutter-sm pt-gutter-xs pb-gutter-sm">
-				Kategori
-			</h3>
-			<a href="/anggaran" class="cat-row" class:bg-surface-container={!data.categoryFilter}>
-				<span>Semua</span><span class="tabular-nums">{items.length}</span>
-			</a>
-			{#each categories as category (category.categoryId)}
-				<a
-					href={`/anggaran?kategori=${category.categoryId}`}
-					class="cat-row"
-					class:bg-surface-container={data.categoryFilter === category.categoryId}
-				>
-					<span>{category.name}</span><span class="tabular-nums">{formatIdr(category.planned)}</span
-					>
-				</a>
-			{/each}
-		</div>
-
-		<div class="lg:col-span-9 surface-card">
+	<section class="grid grid-cols-1 gap-gutter-lg items-start">
+		<div class="surface-card">
 			<div
 				class="hidden md:grid grid-cols-12 gap-gutter-sm px-gutter-lg py-gutter-sm border-b border-outline-variant font-label text-label-md text-on-surface-variant"
 			>
