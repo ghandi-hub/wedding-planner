@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Icon from '$lib/components/Icon.svelte';
-	import { formatIdr, formatShortDate } from '$lib/format';
+	import { formatIdr, formatShortDate, toDateInputValue } from '$lib/format';
 
 	let { data, form }: { data: any; form: any } = $props();
 
@@ -30,6 +30,16 @@
 
 	let categoryDialog: HTMLDialogElement | undefined = $state();
 	let itemDialog: HTMLDialogElement | undefined = $state();
+	let editing: any | null = $state();
+
+	function openEdit(item: any) {
+		editing = item;
+		itemDialog?.showModal();
+	}
+	function closeItemDialog() {
+		itemDialog?.close();
+		editing = null;
+	}
 </script>
 
 <div class="flex flex-col gap-gutter-lg">
@@ -154,6 +164,9 @@
 										<a class="menu-item" href={`/transaksi?item=${item.id}#catat`}
 											>Catat pembayaran</a
 										>
+										<button class="menu-item" type="button" onclick={() => openEdit(item)}
+											>Ubah detail</button
+										>
 										<form method="POST" action="?/cancelItem" use:enhance>
 											<input type="hidden" name="id" value={item.id} />
 											<button class="menu-item text-error" type="submit">Batalkan item</button>
@@ -199,16 +212,41 @@
 </dialog>
 
 <dialog bind:this={itemDialog} id="form-item" class="dialog">
-	<form method="POST" action="?/addItem" use:enhance class="flex flex-col gap-gutter-md">
-		<h3 class="font-headline text-headline-sm text-on-surface">Item anggaran baru</h3>
+	<form
+		method="POST"
+		action={editing ? '?/updateItem' : '?/addItem'}
+		use:enhance={() =>
+			async ({ update }) => {
+				await update();
+				closeItemDialog();
+			}}
+		class="flex flex-col gap-gutter-md"
+	>
+		<h3 class="font-headline text-headline-sm text-on-surface">
+			{editing ? 'Ubah item anggaran' : 'Item anggaran baru'}
+		</h3>
+		{#if editing}<input type="hidden" name="id" value={editing.id} />{/if}
 		<div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
 			<div class="sm:col-span-2">
 				<label class="field-label" for="item-title">Nama item</label>
-				<input class="field" id="item-title" name="title" required maxlength={120} />
+				<input
+					class="field"
+					id="item-title"
+					name="title"
+					required
+					maxlength={120}
+					value={editing?.title ?? ''}
+				/>
 			</div>
 			<div>
 				<label class="field-label" for="item-category">Kategori</label>
-				<select class="field" id="item-category" name="categoryId" required>
+				<select
+					class="field"
+					id="item-category"
+					name="categoryId"
+					required
+					value={editing?.categoryId ?? ''}
+				>
 					{#each categories as category (category.categoryId)}
 						<option value={category.categoryId}>{category.name}</option>
 					{/each}
@@ -216,7 +254,7 @@
 			</div>
 			<div>
 				<label class="field-label" for="item-vendor">Vendor (opsional)</label>
-				<select class="field" id="item-vendor" name="vendorId">
+				<select class="field" id="item-vendor" name="vendorId" value={editing?.vendorId ?? ''}>
 					<option value="">Tanpa vendor</option>
 					{#each data.vendors ?? [] as vendor (vendor.id)}
 						<option value={vendor.id}>{vendor.name}</option>
@@ -232,6 +270,7 @@
 					inputmode="numeric"
 					required
 					placeholder="15000000"
+					value={editing ? String(editing.plannedAmount) : ''}
 				/>
 			</div>
 			<div>
@@ -242,26 +281,40 @@
 					name="committedAmount"
 					inputmode="numeric"
 					placeholder="opsional"
+					value={editing?.committedAmount != null ? String(editing.committedAmount) : ''}
 				/>
 			</div>
 			<div>
 				<label class="field-label" for="item-due">Tenggat bayar</label>
-				<input class="field" id="item-due" name="dueDate" type="date" />
+				<input
+					class="field"
+					id="item-due"
+					name="dueDate"
+					type="date"
+					value={editing?.dueDate ? toDateInputValue(new Date(editing.dueDate)) : ''}
+				/>
 			</div>
 			<div>
 				<label class="field-label" for="item-status">Status</label>
-				<select class="field" id="item-status" name="status">
+				<select class="field" id="item-status" name="status" value={editing?.status ?? 'planned'}>
 					<option value="planned">Direncanakan</option>
 					<option value="confirmed">Terkonfirmasi</option>
+					{#if editing?.status === 'cancelled'}<option value="cancelled">Dibatalkan</option>{/if}
 				</select>
 			</div>
 			<div class="sm:col-span-2">
 				<label class="field-label" for="item-desc">Catatan</label>
-				<input class="field" id="item-desc" name="description" maxlength={400} />
+				<input
+					class="field"
+					id="item-desc"
+					name="description"
+					maxlength={400}
+					value={editing?.description ?? ''}
+				/>
 			</div>
 		</div>
 		<div class="flex justify-end gap-gutter-sm">
-			<button type="button" class="btn-outline" onclick={() => itemDialog?.close()}>Batal</button>
+			<button type="button" class="btn-outline" onclick={closeItemDialog}>Batal</button>
 			<button type="submit" class="btn-primary">Simpan item</button>
 		</div>
 	</form>
