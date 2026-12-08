@@ -7,7 +7,8 @@ import {
 	archiveFundingSource,
 	createFundingSource,
 	listBudgetItems,
-	listFundingSources
+	listFundingSources,
+	updateFundingSource
 } from '$lib/server/services/budgets';
 import { parseDateInput, parseIdr } from '$lib/format';
 
@@ -101,6 +102,35 @@ export const actions: Actions = {
 				{ weddingId: locals.wedding.id, userId: locals.user.id },
 				{ name, ownershipType, ownerUserId, openingBalanceAmount, notes }
 			);
+		} catch (error) {
+			return fail(400, { error: messageFor(error) });
+		}
+		return { ok: true, source: true };
+	},
+
+	updateSource: async ({ request, locals }) => {
+		if (!locals.wedding || !locals.user) return fail(401, { error: 'Sesi tidak valid.' });
+		const form = await request.formData();
+		const id = String(form.get('id') ?? '');
+		if (!id) return fail(400, { error: 'Sumber dana tidak ditemukan.' });
+		const name = String(form.get('name') ?? '').trim();
+		if (!name || name.length > 80) return fail(400, { error: MESSAGES.INVALID_NAME });
+		const ownership = String(form.get('ownershipType') ?? 'shared');
+		const ownershipType =
+			ownership === 'individual' ? ('individual' as const) : ('shared' as const);
+		const ownerUserId = String(form.get('ownerUserId') ?? '').trim() || undefined;
+		const notes = String(form.get('notes') ?? '').trim() || undefined;
+		const openingRaw = String(form.get('openingBalanceAmount') ?? '').trim();
+		const openingBalanceAmount = openingRaw ? parseIdr(openingRaw) : 0;
+		if (openingBalanceAmount === null) return fail(400, { error: 'Saldo awal tidak valid.' });
+		try {
+			updateFundingSource(getDb(), { weddingId: locals.wedding.id, userId: locals.user.id }, id, {
+				name,
+				ownershipType,
+				ownerUserId,
+				openingBalanceAmount,
+				notes
+			});
 		} catch (error) {
 			return fail(400, { error: messageFor(error) });
 		}

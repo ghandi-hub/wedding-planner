@@ -19,7 +19,23 @@
 	);
 	let dialog: HTMLDialogElement | undefined = $state();
 	let sourceDialog: HTMLDialogElement | undefined = $state();
+	let editDialog: HTMLDialogElement | undefined = $state();
 	let ownership = $state<'shared' | 'individual'>('shared');
+	let editId = $state('');
+	let editName = $state('');
+	let editOwnership = $state<'shared' | 'individual'>('shared');
+	let editOwner = $state('');
+	let editOpening = $state('');
+	let editNotes = $state('');
+	const openEdit = (source: any) => {
+		editId = source.id;
+		editName = source.name;
+		editOwnership = source.ownershipType === 'individual' ? 'individual' : 'shared';
+		editOwner = source.ownerUserId ?? '';
+		editOpening = String(source.openingBalanceAmount ?? 0);
+		editNotes = source.notes ?? '';
+		editDialog?.showModal();
+	};
 	const sources = $derived(data.sources ?? []);
 	const members = $derived(data.members ?? []);
 	const today = new Date();
@@ -115,17 +131,28 @@
 								• Saldo {formatIdr(source.balance ?? 0)}
 							</p>
 						</div>
-						<form method="POST" action="?/archiveSource" use:enhance class="ml-auto">
-							<input type="hidden" name="id" value={source.id} />
+						<div class="flex items-center gap-1 ml-auto">
 							<button
-								type="submit"
+								type="button"
 								class="icon-btn"
-								aria-label={`Arsipkan ${source.name}`}
-								title="Arsipkan"
+								aria-label={`Edit ${source.name}`}
+								title="Edit"
+								onclick={() => openEdit(source)}
 							>
-								<Icon symbol="delete" size={18} />
+								<Icon symbol="edit" size={18} />
 							</button>
-						</form>
+							<form method="POST" action="?/archiveSource" use:enhance>
+								<input type="hidden" name="id" value={source.id} />
+								<button
+									type="submit"
+									class="icon-btn"
+									aria-label={`Arsipkan ${source.name}`}
+									title="Arsipkan"
+								>
+									<Icon symbol="delete" size={18} />
+								</button>
+							</form>
+						</div>
 					</li>
 				{/each}
 			</ul>
@@ -320,4 +347,76 @@
 			<button type="submit" class="btn-primary">Simpan sumber dana</button>
 		</div>
 	</form>
+</dialog>
+
+<dialog bind:this={editDialog} class="dialog">
+	{#if editId}
+		<form
+			method="POST"
+			action="?/updateSource"
+			use:enhance={() =>
+				async ({ update }) => {
+					await update();
+					editDialog?.close();
+				}}
+			class="flex flex-col gap-gutter-md"
+		>
+			<h3 class="font-headline text-headline-sm text-on-surface">Edit sumber dana</h3>
+			<input type="hidden" name="id" value={editId} />
+			<div class="flex flex-col gap-gutter-md">
+				<div>
+					<label class="field-label" for="edit-name">Nama sumber</label>
+					<input
+						class="field"
+						id="edit-name"
+						name="name"
+						required
+						maxlength={80}
+						bind:value={editName}
+					/>
+				</div>
+				<div>
+					<label class="field-label" for="edit-opening">Saldo awal (Rp)</label>
+					<input
+						class="field tabular-nums"
+						id="edit-opening"
+						name="openingBalanceAmount"
+						inputmode="numeric"
+						bind:value={editOpening}
+					/>
+				</div>
+				<div>
+					<label class="field-label" for="edit-ownership">Kepemilikan</label>
+					<select class="field" id="edit-ownership" name="ownershipType" bind:value={editOwnership}>
+						<option value="shared">Bersama</option>
+						<option value="individual">Pribadi</option>
+					</select>
+				</div>
+				{#if editOwnership === 'individual'}
+					<div>
+						<label class="field-label" for="edit-owner">Pemilik</label>
+						<select class="field" id="edit-owner" name="ownerUserId" bind:value={editOwner}>
+							{#each members as member (member.id)}
+								<option value={member.id}>{member.name ?? member.email}</option>
+							{/each}
+						</select>
+					</div>
+				{/if}
+				<div>
+					<label class="field-label" for="edit-notes">Catatan</label>
+					<input
+						class="field"
+						id="edit-notes"
+						name="notes"
+						maxlength={400}
+						bind:value={editNotes}
+					/>
+				</div>
+			</div>
+			<div class="flex justify-end gap-gutter-sm">
+				<button type="button" class="btn-outline" onclick={() => editDialog?.close()}>Batal</button>
+				<button type="submit" class="btn-primary">Simpan perubahan</button>
+			</div>
+		</form>
+	{/if}
 </dialog>
