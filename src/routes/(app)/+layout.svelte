@@ -190,9 +190,8 @@
 	{#each nav as item (item.href)}
 		<a
 			href={item.href}
-			class="flex flex-col items-center gap-1 py-gutter-sm font-label text-label-sm"
-			class:text-primary={current === item.href}
-			class:text-on-surface-variant={current !== item.href}
+			class="mobile-nav-link flex flex-col items-center gap-1 py-gutter-sm font-label text-label-sm transition-colors"
+			class:font-semibold={current === item.href}
 			aria-current={current === item.href ? 'page' : undefined}
 		>
 			<Icon symbol={item.icon} size={20} />
