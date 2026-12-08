@@ -1,0 +1,75 @@
+import { fail } from '@sveltejs/kit';
+import type { Actions, PageServerLoad } from './$types';
+import { getDb } from '$lib/server/db/client';
+import { createPayment, deletePayment, listPayments } from '$lib/server/services/payments';
+import { budgetSummary, listBudgetItems, listFundingSources } from '$lib/server/services/budgets';
+import { parseDateInput, parseIdr } from '$lib/format';
+
+const MESSAGES: Record<string, string> = {
+	INVALID_AMOUNT: 'Nominal pembayaran harus lebih besar dari nol.',
+	INVALID_DATE: 'Tanggal pembayaran tidak valid.',
+	INVALID_BUDGET_ITEM: 'Item anggaran tidak ditemukan.',
+	INVALID_FUNDING_SOURCE: 'Sumber dana tidak ditemukan.',
+	INVALID_PAYER: 'Pembayar tidak valid.',
+	PAID_AT_REQUIRED: 'Tanggal pembayaran wajib diisi.',
+	INVALID_PAYMENT: 'Pembayaran tidak ditemukan.'
+};
+
+const messageFor = (error: unknown) => {
+	const code = error instanceof Error ? error.message : '';
+	return MESSAGES[code] ?? 'Pembayaran gagal disimpan.';
+};
+
+export const load: PageServerLoad = async ({ parent }) => {
+	const { wedding } = await parent();
+	if (!wedding) return { payments: [], items: [], sources: [], summary: null };
+	const db = getDb();
+	const [payments, items, sources, summary] = await Promise.all([
+		listPayments(db, wedding.id),
+		listBudgetItems(db, wedding.id),
+		listFundingSources(db, wedding.id),
+		budgetSummary(db, wedding.id)
+	]);
+	return { payments, items: items.filter((item) => item.status !== 'cancelled'), sources, summary };
+};
+
+export const actions: Actions = {
+	addPayment: async ({ request, locals }) => {
+		if (!locals.wedding || !locals.user) return fail(401, { error: 'Sesi tidak valid.' });
+		const form = await request.formData();
+		const amount = parseIdr(String(form.get('amount') ?? ''));
+		if (amount === null) return fail(400, { error: 'Nominal pembayaran tidak valid.' });
+		try {
+			createPayment(
+				getDb(),
+				{ weddingId: locals.wedding.id, userId: locals.user.id },
+				{
+					budgetItemId: String(form.get('budgetItemId') ?? ''),
+					amount,
+					paidAt: parseDateInput(String(form.get('paidAt') ?? '')),
+					payerUserId: form.get('payerUserId') ? String(form.get('payerUserId')) : null,
+					fundingSourceId: form.get('fundingSourceId') ? String(form.get('fundingSourceId')) : null,
+					paymentMethod: String(form.get('paymentMethod') ?? '').trim() || undefined,
+					referenceNumber: String(form.get('referenceNumber') ?? '').trim() || undefined,
+					notes: String(form.get('notes') ?? '').trim() || undefined
+				}
+			);
+		} catch (error) {
+			return fail(400, { error: messageFor(error) });
+		}
+		return { ok: true };
+	},
+
+	deletePayment: async ({ request, locals }) => {
+		if (!locals.wedding || !locals.user) return fail(401, { error: 'Sesi tidak valid.' });
+		const form = await request.formData();
+		const id = String(form.get('id') ?? '');
+		if (!id) return fail(400, { error: 'Pembayaran tidak ditemukan.' });
+		try {
+			deletePayment(getDb(), { weddingId: locals.wedding.id, userId: locals.user.id }, id);
+		} catch (error) {
+			return fail(400, { error: messageFor(error) });
+		}
+		return { ok: true };
+	}
+};

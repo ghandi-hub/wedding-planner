@@ -1,0 +1,207 @@
+<script lang="ts">
+	import { enhance } from '$app/forms';
+	import Icon from '$lib/components/Icon.svelte';
+	import { formatIdr, formatShortDate, toDateInputValue } from '$lib/format';
+
+	let { data, form }: { data: any; form: any } = $props();
+
+	const payments = $derived(data.payments ?? []);
+	const items = $derived(data.items ?? []);
+	const s = $derived(data.summary ?? { plannedTotal: 0, committedTotal: 0, paidTotal: 0 });
+	const totalThisMonth = $derived(
+		payments.reduce((sum: number, p: any) => {
+			const paid = new Date(p.paidAt);
+			const now = new Date();
+			return paid.getFullYear() === now.getFullYear() && paid.getMonth() === now.getMonth()
+				? sum + p.amount
+				: sum;
+		}, 0)
+	);
+	let dialog: HTMLDialogElement | undefined = $state();
+	const today = new Date();
+
+	const methodLabel: Record<string, string> = {
+		transfer: 'Transfer',
+		cash: 'Tunai',
+		card: 'Kartu',
+		qris: 'QRIS',
+		other: 'Lainnya'
+	};
+</script>
+
+<div class="flex flex-col gap-gutter-lg">
+	<div class="flex flex-wrap items-end justify-between gap-gutter-md">
+		<div>
+			<h2 class="font-headline text-headline-md text-on-surface">Pembayaran</h2>
+			<p class="font-body text-body-md text-on-surface-variant mt-gutter-xs">
+				Tiap pembayaran terhubung ke satu item anggaran dan satu sumber dana.
+			</p>
+		</div>
+		<button type="button" class="btn-primary" onclick={() => dialog?.showModal()}>
+			<Icon symbol="add" size={18} /><span>Catat Pembayaran</span>
+		</button>
+	</div>
+
+	{#if form?.error}
+		<p
+			class="rounded-md bg-error-container text-on-error-container font-body text-body-md px-gutter-md py-gutter-sm"
+			role="alert"
+		>
+			{form.error}
+		</p>
+	{/if}
+	{#if form?.ok}
+		<p
+			class="rounded-md bg-success-container text-on-success-container font-body text-body-md px-gutter-md py-gutter-sm"
+		>
+			Pembayaran tersimpan.
+		</p>
+	{/if}
+
+	<section class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+		<article class="surface-card p-gutter-lg">
+			<p class="font-label text-label-md text-on-surface-variant">Total Dibayar</p>
+			<p class="font-headline text-headline-md text-on-surface tabular-nums mt-gutter-xs">
+				{formatIdr(s.paidTotal)}
+			</p>
+		</article>
+		<article class="surface-card p-gutter-lg">
+			<p class="font-label text-label-md text-on-surface-variant">Bulan Ini</p>
+			<p class="font-headline text-headline-md text-on-surface tabular-nums mt-gutter-xs">
+				{formatIdr(totalThisMonth)}
+			</p>
+		</article>
+		<article class="surface-card p-gutter-lg">
+			<p class="font-label text-label-md text-on-surface-variant">Sisa Tagihan</p>
+			<p class="font-headline text-headline-md text-on-surface tabular-nums mt-gutter-xs">
+				{formatIdr(Math.max(s.committedTotal - s.paidTotal, 0))}
+			</p>
+		</article>
+	</section>
+
+	<section class="surface-card overflow-hidden">
+		<div
+			class="hidden md:grid grid-cols-12 gap-gutter-sm px-gutter-lg py-gutter-sm border-b border-outline-variant font-label text-label-md text-on-surface-variant"
+		>
+			<span class="col-span-2">Tanggal</span>
+			<span class="col-span-4">Item</span>
+			<span class="col-span-2 text-right">Nominal</span>
+			<span class="col-span-3">Metode & Sumber</span>
+			<span class="col-span-1"></span>
+		</div>
+		<ul class="divide-y divide-outline-variant">
+			{#each payments as payment (payment.id)}
+				<li
+					class="px-gutter-md lg:px-gutter-lg py-gutter-md flex items-center gap-gutter-sm hover:bg-surface-container-low transition-colors"
+				>
+					<span
+						class="hidden md:block md:col-span-2 font-body text-body-sm text-on-surface-variant tabular-nums w-20 shrink-0"
+					>
+						{formatShortDate(new Date(payment.paidAt))}
+					</span>
+					<div class="min-w-0 flex-1 md:flex-none md:w-1/3">
+						<p class="font-title text-title-sm text-on-surface truncate">
+							{payment.budgetItemTitle}
+						</p>
+						<p class="font-body text-body-sm text-on-surface-variant truncate">
+							{payment.payerName ?? 'Pembayar belum dicatat'}{payment.notes
+								? ` • ${payment.notes}`
+								: ''}
+						</p>
+					</div>
+					<span class="font-body text-body-md text-on-surface tabular-nums shrink-0"
+						>{formatIdr(payment.amount)}</span
+					>
+					<span
+						class="hidden md:inline font-body text-body-sm text-on-surface-variant md:w-1/4 shrink-0 truncate"
+					>
+						{payment.paymentMethod
+							? (methodLabel[payment.paymentMethod] ?? payment.paymentMethod)
+							: 'Metode belum diisi'} • {payment.fundingSourceName ?? 'Sumber dana belum diisi'}
+					</span>
+					<form method="POST" action="?/deletePayment" use:enhance class="shrink-0">
+						<input type="hidden" name="id" value={payment.id} />
+						<button type="submit" class="icon-btn" aria-label="Hapus pembayaran" title="Hapus">
+							<Icon symbol="delete" size={18} />
+						</button>
+					</form>
+				</li>
+			{:else}
+				<li
+					class="px-gutter-lg py-gutter-xl text-center font-body text-body-md text-on-surface-variant"
+				>
+					Belum ada pembayaran tercatat.
+				</li>
+			{/each}
+		</ul>
+	</section>
+</div>
+
+<dialog bind:this={dialog} class="dialog">
+	<form method="POST" action="?/addPayment" use:enhance class="flex flex-col gap-gutter-md">
+		<h3 class="font-headline text-headline-sm text-on-surface">Catat pembayaran</h3>
+		<div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+			<div class="sm:col-span-2">
+				<label class="field-label" for="pay-item">Item anggaran</label>
+				<select class="field" id="pay-item" name="budgetItemId" required>
+					{#each items as item (item.id)}
+						<option value={item.id}>{item.title} ({item.categoryName})</option>
+					{/each}
+				</select>
+			</div>
+			<div>
+				<label class="field-label" for="pay-amount">Nominal (Rp)</label>
+				<input
+					class="field tabular-nums"
+					id="pay-amount"
+					name="amount"
+					inputmode="numeric"
+					required
+					placeholder="2500000"
+				/>
+			</div>
+			<div>
+				<label class="field-label" for="pay-date">Tanggal bayar</label>
+				<input
+					class="field"
+					id="pay-date"
+					name="paidAt"
+					type="date"
+					required
+					value={toDateInputValue(today)}
+				/>
+			</div>
+			<div>
+				<label class="field-label" for="pay-source">Sumber dana</label>
+				<select class="field" id="pay-source" name="fundingSourceId">
+					<option value="">Belum ditentukan</option>
+					{#each data.sources ?? [] as source (source.id)}
+						<option value={source.id}>{source.name}</option>
+					{/each}
+				</select>
+			</div>
+			<div>
+				<label class="field-label" for="pay-method">Metode</label>
+				<select class="field" id="pay-method" name="paymentMethod">
+					<option value="transfer">Transfer</option>
+					<option value="cash">Tunai</option>
+					<option value="card">Kartu</option>
+					<option value="qris">QRIS</option>
+					<option value="other">Lainnya</option>
+				</select>
+			</div>
+			<div class="sm:col-span-2">
+				<label class="field-label" for="pay-ref">Nomor referensi</label>
+				<input class="field" id="pay-ref" name="referenceNumber" maxlength={80} />
+			</div>
+			<div class="sm:col-span-2">
+				<label class="field-label" for="pay-notes">Catatan</label>
+				<input class="field" id="pay-notes" name="notes" maxlength={400} />
+			</div>
+		</div>
+		<div class="flex justify-end gap-gutter-sm">
+			<button type="button" class="btn-outline" onclick={() => dialog?.close()}>Batal</button>
+			<button type="submit" class="btn-primary">Simpan pembayaran</button>
+		</div>
+	</form>
+</dialog>
