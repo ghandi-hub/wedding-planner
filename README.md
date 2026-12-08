@@ -1,30 +1,81 @@
-# EverAfter Wedding Planner
+# EverAfter
 
-Aplikasi perencana pernikahan mandiri (self-hosted): ringkasan pernikahan, anggaran, transaksi, vendor, tugas, dan dokumen. Satu file database SQLite, Node runtime, tanpa layanan eksternal.
+Aplikasi perencana pernikahan (wedding planner) yang di-hosting sendiri. Kelola anggaran, pembayaran, vendor, tugas, dan dokumen pernikahan dalam satu tempat, dengan satu file database SQLite.
 
-## Stack
+## Daftar Isi
 
-- Node.js 24 LTS, pnpm 10.
-- SvelteKit 2 + adapter-node 5, Svelte 5 (runes), TypeScript strict, Tailwind CSS 4.
-- SQLite lokal via better-sqlite3, Drizzle ORM, Zod, Argon2id.
+- [Fitur](#fitur)
+- [Teknologi](#teknologi)
+- [Prasyarat](#prasyarat)
+- [Instalasi](#instalasi)
+- [Konfigurasi](#konfigurasi)
+- [Menjalankan](#menjalankan)
+- [Testing](#testing)
+- [Struktur Proyek](#struktur-proyek)
+- [Deployment](#deployment)
+- [Keamanan](#keamanan)
+- [Lisensi](#lisensi)
 
-## Halaman
+## Fitur
 
-- `/ringkasan` ringkasan pernikahan, kartu angka utama, edit detail pernikahan.
-- `/anggaran` item anggaran per kategori, sumber dana, dialog detail kategori, edit item.
-- `/transaksi` catat pembayaran per item, sumber dana.
-- `/vendor` vendor dan penawaran.
-- `/tugas` checklist tugas.
-- `/dokumen` unggah dokumen (PDF/JPEG/PNG, maks 10 MB).
+- **Ringkasan** angka-angka utama pernikahan dan detail pernikahan yang bisa diedit.
+- **Anggaran** per kategori dengan status rencana/terikat/dibayar, sumber dana, dan dialog rincian kategori.
+- **Transaksi** pencatatan pembayaran per item anggaran, mendukung satu sumber dana per pembayaran.
+- **Vendor** daftar vendor dan penawaran harga.
+- **Tugas** checklist persiapan pernikahan.
+- **Dokumen** unggah dokumen pendukung (PDF/JPEG/PNG, maks 10 MB per berkas).
+- **Multi-anggota** dengan peran, undangan anggota via tautan, dibatasi maksimal 2 anggota aktif per pernikahan.
+- UI responsif (mobile & desktop), dialog modal, dan tautan keterangan otomatis dapat diklik.
 
-Fitur UI: dialog modal dengan tutup via tombol, klik backdrop, dan Escape; menu aksi titik tiga per item (tutup klik di luar/Escape, z-index tertinggi); keterangan berbentuk URL otomatis jadi tautan klik (10 karakter pertama + `…`, target `_blank`, rel="noopener noreferrer").
+## Teknologi
+
+| Bagian | Teknologi |
+| --- | --- |
+| Framework | SvelteKit 2, Svelte 5 (runes), TypeScript strict |
+| Styling | Tailwind CSS 4, font self-hosted (Commissioner, Crimson Pro, Source Code Pro) |
+| Database | SQLite via better-sqlite3, Drizzle ORM |
+| Validasi | Zod |
+| Autentikasi | Argon2id (@node-rs/argon2), session cookie |
+| Runtime | Node.js 24 LTS, adapter-node |
+
+## Prasyarat
+
+- Node.js 24 LTS
+- pnpm 10
+
+## Instalasi
+
+```sh
+git clone <url-repositori>
+cd app
+pnpm install --frozen-lockfile
+```
+
+## Konfigurasi
+
+Variabel lingkungan yang digunakan saat menjalankan build produksi:
+
+| Variabel | Wajib | Keterangan |
+| --- | --- | --- |
+| `DATABASE_PATH` | Ya | Lokasi file SQLite, mis. `../data/everafter.db` |
+| `UPLOAD_DIR` | Ya | Folder penyimpanan dokumen terunggah |
+| `APP_ORIGIN` | Ya | Origin aplikasi, mis. `http://localhost:3000` |
+| `ORIGIN` | Ya | Harus identik dengan `APP_ORIGIN` (validasi CSRF SvelteKit) |
+| `NODE_ENV` | Ya | Set `production` |
+
+Migrasi database berjalan otomatis saat server pertama kali dijalankan.
 
 ## Menjalankan
 
+### Pengembangan
+
 ```sh
-pnpm install --frozen-lockfile
-pnpm run check
-pnpm test
+pnpm dev
+```
+
+### Produksi
+
+```sh
 pnpm run build
 
 DATABASE_PATH=../data/everafter.db \
@@ -32,39 +83,68 @@ UPLOAD_DIR=../data/uploads \
 APP_ORIGIN=http://localhost:3000 \
 ORIGIN=http://localhost:3000 \
 NODE_ENV=production \
-node build
+pnpm start
 ```
 
-Wajib: `APP_ORIGIN` dan `ORIGIN` harus identik (validasi CSRF SvelteKit). Migrasi database berjalan otomatis saat server start dari `drizzle/`.
+Server berjalan di `http://localhost:3000`.
 
-## Pengembangan
+## Testing
 
 ```sh
-pnpm dev
+pnpm test        # jalankan semua test sekali (vitest)
+pnpm test:watch  # mode watch
+pnpm run check   # svelte-check, type check
+pnpm run lint    # prettier --check
+pnpm run format  # prettier --write
 ```
 
-Jangan gunakan database produksi untuk pengembangan.
+## Struktur Proyek
 
-## Pemeriksaan
+```text
+app/
+├── drizzle/                  # migrasi SQL (dibuat via drizzle-kit)
+├── scripts/                  # utilitas (backup database)
+├── src/
+│   ├── lib/
+│   │   ├── actions/          # Svelte action (tutup dialog/menu)
+│   │   ├── components/       # komponen UI bersama
+│   │   ├── server/
+│   │   │   ├── auth/         # session & password
+│   │   │   └── services/     # logika bisnis (budget, vendor, dll.)
+│   │   ├── format.ts         # format angka/tanggal/URL
+│   │   └── ...
+│   ├── routes/
+│   │   ├── (app)/            # halaman terproteksi: ringkasan, anggaran, transaksi,
+│   │   │                     # vendor, tugas, dokumen
+│   │   ├── login/            # halaman masuk
+│   │   └── ...
+│   ├── app.css               # design token & kelas utility
+│   └── fonts.css             # @font-face font self-hosted
+├── static/
+│   └── fonts/                # berkas font
+└── docs/                     # dokumentasi tambahan (status implementasi, docker)
+```
+
+### Perintah database
 
 ```sh
-pnpm run check    # svelte-check
-pnpm run lint
-pnpm test         # vitest, 150 test
+pnpm db:generate  # buat migrasi baru dari schema Drizzle
+pnpm db:studio    # buka Drizzle Studio
+pnpm backup       # backup database (SQLite Online Backup API)
 ```
 
-## Docker
+## Deployment
 
-`Dockerfile` dan `docker compose` tersedia, lihat `docs/DOCKER.md`.
+Deployment Docker tersedia. Lihat `docs/DOCKER.md` untuk `Dockerfile` dan `docker compose`.
 
-## Keamanan dan penyimpanan
+## Keamanan
 
-- Semua akses workspace melewati session dan membership guard, dibatasi `wedding_id`.
-- SQLite menggunakan foreign_keys, WAL, busy_timeout 5000 dan synchronous=NORMAL. Set SQLITE_SYNCHRONOUS=FULL untuk durability lebih kuat.
-- Database wajib pada disk lokal persistent, bukan SMB/NFS/folder sinkronisasi cloud. Satu proses server aktif.
-- Jangan commit `.env`, database, uploads, backups atau secret.
-- Backup via SQLite Online Backup API atau VACUUM INTO, bukan salin file utama saat WAL aktif.
+- Semua akses data dibatasi `wedding_id` dari sesi yang tervalidasi (membership guard).
+- SQLite dikonfigurasi dengan foreign_keys, WAL, busy_timeout 5000, synchronous=NORMAL.
+- Jangan commit `.env`, database, folder uploads, backup, atau secret ke repositori.
+- Database harus berada di disk lokal persisten (bukan SMB/NFS atau folder sinkronisasi cloud).
+- Backup via SQLite Online Backup API atau VACUUM INTO, bukan menyalin file utama saat WAL aktif.
 
-## Status
+## Lisensi
 
-Backend dan UI Stitch selesai. Tersisa: E2E Playwright, DB hardening, backup/restore otomatis. Lihat `docs/IMPLEMENTATION_STATUS.md`.
+Belum ditentukan.
