@@ -7,6 +7,7 @@ import { budgetSummary, categoryBreakdown } from '$lib/server/services/budgets';
 import { listChecklist } from '$lib/server/services/checklists';
 import { listVendors } from '$lib/server/services/vendors';
 import { updateWeddingDetails } from '$lib/server/services/weddings';
+import { listFundingSources } from '$lib/server/services/budgets';
 import { parseDateInput } from '$lib/format';
 
 export const load: PageServerLoad = async ({ parent }) => {
@@ -14,7 +15,7 @@ export const load: PageServerLoad = async ({ parent }) => {
 	if (!wedding) return { summary: null, categories: [], tasks: [], activity: [], vendors: [] };
 	const db = getDb();
 
-	const [summary, categories, checklist, activity, vendors] = await Promise.all([
+	const [summary, categories, checklist, activity, vendors, sources] = await Promise.all([
 		budgetSummary(db, wedding.id),
 		categoryBreakdown(db, wedding.id),
 		listChecklist(db, wedding.id),
@@ -31,15 +32,17 @@ export const load: PageServerLoad = async ({ parent }) => {
 			.where(eq(activityLogs.weddingId, wedding.id))
 			.orderBy(desc(activityLogs.createdAt))
 			.limit(5),
-		listVendors(db, wedding.id)
+		listVendors(db, wedding.id),
+		listFundingSources(db, wedding.id)
 	]);
 
+	const totalSourceBalance = sources.reduce((sum, source) => sum + source.balance, 0);
 	const openTasks = checklist
 		.flatMap((category) => category.tasks.map((task) => ({ ...task, categoryName: category.name })))
 		.filter((task) => task.status === 'todo' || task.status === 'in_progress')
 		.slice(0, 5);
 
-	return { summary, categories, tasks: openTasks, activity, vendors };
+	return { summary, categories, tasks: openTasks, activity, vendors, totalSourceBalance };
 };
 
 export const actions: Actions = {

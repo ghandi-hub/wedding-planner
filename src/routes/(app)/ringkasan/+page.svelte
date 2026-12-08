@@ -12,9 +12,6 @@
 	const spentShare = $derived(
 		s.plannedTotal > 0 ? Math.round((s.paidTotal / s.plannedTotal) * 1000) / 10 : 0
 	);
-	const freeShare = $derived(
-		s.plannedTotal > 0 ? Math.round((remaining / s.plannedTotal) * 1000) / 10 : 0
-	);
 	const paidWidth = $derived(s.plannedTotal > 0 ? (s.paidTotal / s.plannedTotal) * 100 : 0);
 	const commitWidth = $derived(
 		s.plannedTotal > 0 ? (Math.max(s.committedTotal - s.paidTotal, 0) / s.plannedTotal) * 100 : 0
@@ -187,10 +184,10 @@
 			</header>
 			<div>
 				<p class="font-headline text-headline-md text-primary tabular-nums">
-					{formatIdr(remaining)}
+					{formatIdr(data.totalSourceBalance ?? 0)}
 				</p>
 				<p class="font-body text-body-sm text-on-surface-variant mt-gutter-xs tabular-nums">
-					{freeShare}% dana tersedia
+					dari saldo sumber dana
 				</p>
 			</div>
 		</article>
@@ -245,7 +242,7 @@
 					<span
 						class="inline-flex items-center gap-1.5 font-body text-body-sm text-on-surface-variant"
 					>
-						<span class="w-2.5 h-2.5 rounded-full bg-surface-container-high"></span>Sisa Dana ({formatIdr(
+						<span class="w-2.5 h-2.5 rounded-full bg-surface-container-high"></span>Sisa Rencana ({formatIdr(
 							remaining
 						)})
 					</span>
