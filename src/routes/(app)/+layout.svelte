@@ -4,7 +4,7 @@
 
 	let { data, children } = $props();
 
-	const nav = [
+	const baseNav = [
 		{ href: '/ringkasan', label: 'Ringkasan', icon: 'dashboard' },
 		{ href: '/anggaran', label: 'Anggaran', icon: 'account_balance_wallet' },
 		{ href: '/transaksi', label: 'Transaksi', icon: 'receipt_long' },
@@ -13,13 +13,21 @@
 		{ href: '/dokumen', label: 'Dokumen', icon: 'folder_open' }
 	];
 
+	// Only the owner manages membership; the member account never sees the invite screen.
+	const nav = $derived(
+		data.role === 'owner'
+			? [...baseNav, { href: '/undang', label: 'Anggota', icon: 'group' }]
+			: baseNav
+	);
+
 	const titles: Record<string, string> = {
 		'/ringkasan': 'Ringkasan',
 		'/anggaran': 'Anggaran Pernikahan',
 		'/transaksi': 'Riwayat Transaksi & Pembayaran',
 		'/vendor': 'Vendor & Perbandingan Harga',
 		'/tugas': 'Daftar Tugas Persiapan',
-		'/dokumen': 'Arsip Dokumen Pernikahan'
+		'/dokumen': 'Arsip Dokumen Pernikahan',
+		'/undang': 'Anggota Ruang Kerja'
 	};
 
 	const current = $derived(page.url.pathname.replace(/\/$/, '') || '/ringkasan');
@@ -176,7 +184,8 @@
 <!-- Bottom navigation (mobile) -->
 <nav
 	aria-label="Navigasi Utama"
-	class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface-container-lowest border-t border-outline-variant grid grid-cols-6"
+	class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface-container-lowest border-t border-outline-variant grid"
+	style={`grid-template-columns: repeat(${nav.length}, minmax(0, 1fr))`}
 >
 	{#each nav as item (item.href)}
 		<a

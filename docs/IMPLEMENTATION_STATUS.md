@@ -11,6 +11,7 @@ Backend lengkap + API JSON teruji, UI Stitch selesai dibangun dan diverifikasi d
 - [x] App shell `src/routes/(app)/+layout.svelte`: sidebar `w-64`, header sticky, bottom nav mobile, kartu pasangan, hitung mundur, logout.
 - [x] Enam halaman dengan form action nyata: `ringkasan` (ringkasan anggaran, tugas mendesak, vendor terpilih, log aktivitas), `anggaran` (kategori + item), `transaksi` (pembayaran + sumber dana), `vendor` (vendor + quote + compare/select), `tugas` (checklist + ubah status), `dokumen` (unggah/unduh/hapus, PDF/JPEG/PNG maks 10 MB).
 - [x] Rute `login`, `setup`, `logout` dengan aksi server; pengguna anonim diarahkan.
+- [x] Halaman `undang` (khusus owner): form undang pasangan lewat `createInvitation`, tautan `/invite/[token]` siap salin, status anggota aktif + sisa slot; halaman `invite/[token]` publik untuk menerima undangan (nama + kata sandi) lalu langsung membuat sesi. Kuota 2 anggota aktif dijaga; tautan sekali pakai dan kedaluwarsa.
 - [x] Ikon sidebar diverifikasi render 20x20 px; tanpa overflow horizontal.
 
 ## Discovery (backend, selesai)
@@ -30,7 +31,7 @@ Backend lengkap + API JSON teruji, UI Stitch selesai dibangun dan diverifikasi d
 ## Quality gates (per UI Stitch, terbaru)
 
 - [x] `pnpm run check`: 0 error, 0 warning.
-- [x] `pnpm test`: 147 test / 15 file lulus.
+- [x] `pnpm test`: 150 test / 16 file lulus.
 - [x] `pnpm run build`: sukses adapter-node.
 - [x] Prettier bersih.
 - [x] Smoke browser (port 3315-3318, DB baru): setup/login/logout, semua form action UI terbukti (item Rp 85.000.000, pembayaran Rp 10.000.000, tugas, upload PDF, pilih quote), data muncul di halaman; anonim 401/303.
