@@ -124,8 +124,8 @@
 					<li
 						class="px-gutter-md lg:px-gutter-lg py-gutter-md hover:bg-surface-container-low transition-colors last:rounded-b-[15px]"
 					>
-						<div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-sm md:items-center">
-							<div class="md:col-span-5">
+						<div class="grid grid-cols-[1fr_auto] md:grid-cols-12 gap-gutter-sm md:items-center">
+							<div class="md:col-span-5 max-md:row-start-1 max-md:col-start-1">
 								<p class="font-title text-title-sm text-on-surface">{item.title}</p>
 								<p class="font-body text-body-sm text-on-surface-variant">
 									{item.categoryName}{item.vendorName ? ` • ${item.vendorName}` : ''}{item.dueDate
@@ -155,7 +155,9 @@
 									<span class="pill bg-error-container text-on-error-container">Batal</span>
 								{/if}
 							</div>
-							<div class="md:col-span-1 flex md:justify-end gap-1">
+							<div
+								class="md:col-span-1 flex md:justify-end gap-1 max-md:row-start-1 max-md:col-start-2"
+							>
 								<details class="relative">
 									<summary class="icon-btn" aria-label="Ubah item"
 										><Icon symbol="more_vert" size={18} /></summary
