@@ -37,7 +37,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		valid: true,
 		error: null,
 		email: lookup.invitation.email,
-		expiresAt: lookup.invitation.expiresAt.toISOString(),
+		expiresAt: lookup.invitation.expiresAt ? lookup.invitation.expiresAt.toISOString() : null,
 		weddingTitle: wedding[0]?.title ?? 'Ruang kerja pernikahan'
 	};
 };

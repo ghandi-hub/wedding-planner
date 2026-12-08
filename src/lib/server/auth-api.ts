@@ -195,7 +195,7 @@ export function createAuthApi(deps: AuthApiDeps) {
 				weddingId: workspace.weddingId,
 				email: parsed.data.email,
 				invitedBy: workspace.userId,
-				expiresInDays: parsed.data.expiresInDays
+				expiresInDays: parsed.data.expiresInDays === 0 ? null : parsed.data.expiresInDays
 			});
 			return json(
 				{

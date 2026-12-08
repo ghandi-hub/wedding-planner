@@ -77,7 +77,8 @@ export const setupSchema = z.object({
 
 export const inviteSchema = z.object({
 	email,
-	expiresInDays: z.coerce.number().int().min(1).max(30).default(7)
+	// 0 means the invitation never expires.
+	expiresInDays: z.coerce.number().int().min(0).max(30).default(7)
 });
 
 export const acceptInviteSchema = z.object({

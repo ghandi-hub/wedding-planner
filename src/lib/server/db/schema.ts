@@ -89,7 +89,7 @@ export const invitations = sqliteTable(
 		role: text('role', { enum: ['owner', 'member'] })
 			.notNull()
 			.default('member'),
-		expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+		expiresAt: integer('expires_at', { mode: 'timestamp_ms' }),
 		acceptedAt: integer('accepted_at', { mode: 'timestamp_ms' }),
 		revokedAt: integer('revoked_at', { mode: 'timestamp_ms' }),
 		invitedBy: text('invited_by').references(() => users.id),

@@ -4,7 +4,7 @@ import { drizzle } from 'drizzle-orm/better-sqlite3';
 import * as schema from '../db/schema';
 import { hashToken } from '../auth/session';
 import { hashPassword, verifyPassword } from '../auth/password';
-import { acceptInvitation, authenticate, createInvitation } from './auth-service';
+import { acceptInvitation, authenticate, createInvitation, lookupInvitation } from './auth-service';
 
 vi.mock('../auth/password', () => ({ hashPassword: vi.fn(), verifyPassword: vi.fn() }));
 let sqlite: Database.Database;
@@ -13,7 +13,7 @@ beforeEach(() => {
 	sqlite = new Database(':memory:');
 	sqlite.exec(`CREATE TABLE users (id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, display_name TEXT NOT NULL, password_hash TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', last_login_at INTEGER, created_at INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0);
  CREATE TABLE wedding_members (id TEXT PRIMARY KEY, wedding_id TEXT NOT NULL, user_id TEXT NOT NULL, role TEXT NOT NULL, status TEXT NOT NULL, joined_at INTEGER, created_at INTEGER NOT NULL DEFAULT 0);
- CREATE TABLE invitations (id TEXT PRIMARY KEY, wedding_id TEXT NOT NULL, invited_email TEXT NOT NULL, token_hash TEXT NOT NULL, role TEXT NOT NULL, expires_at INTEGER NOT NULL, accepted_at INTEGER, revoked_at INTEGER, invited_by TEXT, created_at INTEGER NOT NULL DEFAULT 0);
+ CREATE TABLE invitations (id TEXT PRIMARY KEY, wedding_id TEXT NOT NULL, invited_email TEXT NOT NULL, token_hash TEXT NOT NULL, role TEXT NOT NULL, expires_at INTEGER, accepted_at INTEGER, revoked_at INTEGER, invited_by TEXT, created_at INTEGER NOT NULL DEFAULT 0);
  CREATE TABLE activity_logs (id TEXT PRIMARY KEY, wedding_id TEXT NOT NULL, actor_user_id TEXT, action TEXT NOT NULL, entity_type TEXT NOT NULL, entity_id TEXT NOT NULL, summary TEXT NOT NULL, created_at INTEGER NOT NULL DEFAULT 0);
  INSERT INTO wedding_members (id,wedding_id,user_id,role,status) VALUES ('m1','w1','owner','owner','active');`);
 	sqlite
@@ -63,6 +63,35 @@ it('rejects invitation creation by a non-owner without revoking existing invitat
 	expect(sqlite.prepare('SELECT revoked_at FROM invitations WHERE id = ?').get('i1')).toEqual({
 		revoked_at: null
 	});
+});
+
+it('creates an invitation without expiry that can still be accepted', async () => {
+	vi.mocked(hashPassword).mockResolvedValue('hash');
+	sqlite.exec(
+		"INSERT INTO users (id,email,display_name,password_hash) VALUES ('owner','owner@example.com','Owner','hash')"
+	);
+	const { token } = await createInvitation(db, {
+		weddingId: 'w1',
+		invitedBy: 'owner',
+		email: 'forever@example.com',
+		expiresInDays: null
+	});
+	expect(
+		sqlite
+			.prepare("SELECT expires_at FROM invitations WHERE invited_email = 'forever@example.com'")
+			.get()
+	).toEqual({ expires_at: null });
+
+	const lookup = await lookupInvitation(db, token);
+	expect(lookup.ok).toBe(true);
+	if (lookup.ok) expect(lookup.invitation.expiresAt).toBeNull();
+
+	const result = await acceptInvitation(db, {
+		token,
+		displayName: 'Partner',
+		password: 'password123'
+	});
+	expect(result).toEqual({ userId: expect.any(String), weddingId: 'w1' });
 });
 
 it('rejects acceptance if invitation expires during password hashing', async () => {

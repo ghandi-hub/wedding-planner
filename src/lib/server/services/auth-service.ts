@@ -156,11 +156,15 @@ export async function authenticate(
 
 export async function createInvitation(
 	db: Db,
-	input: { weddingId: string; email: string; invitedBy: string; expiresInDays: number }
+	input: { weddingId: string; email: string; invitedBy: string; expiresInDays: number | null }
 ): Promise<{ token: string; invitationId: string }> {
 	const token = randomToken();
 	const invitationId = crypto.randomUUID();
-	const expiresAt = new Date(Date.now() + input.expiresInDays * 24 * 60 * 60 * 1000);
+	// `null` means the link never expires; the owner chooses this in the UI.
+	const expiresAt =
+		input.expiresInDays === null
+			? null
+			: new Date(Date.now() + input.expiresInDays * 24 * 60 * 60 * 1000);
 
 	db.transaction((tx) => {
 		const owner = tx
@@ -206,7 +210,10 @@ export async function createInvitation(
 }
 
 export type InvitationLookup =
-	| { ok: true; invitation: { id: string; weddingId: string; email: string; expiresAt: Date } }
+	| {
+			ok: true;
+			invitation: { id: string; weddingId: string; email: string; expiresAt: Date | null };
+	  }
 	| { ok: false; reason: 'not_found' | 'expired' | 'accepted' | 'revoked' | 'full' };
 
 export async function lookupInvitation(db: Db, token: string): Promise<InvitationLookup> {
@@ -219,7 +226,8 @@ export async function lookupInvitation(db: Db, token: string): Promise<Invitatio
 	if (!invitation) return { ok: false, reason: 'not_found' };
 	if (invitation.revokedAt) return { ok: false, reason: 'revoked' };
 	if (invitation.acceptedAt) return { ok: false, reason: 'accepted' };
-	if (invitation.expiresAt.getTime() <= Date.now()) return { ok: false, reason: 'expired' };
+	if (invitation.expiresAt && invitation.expiresAt.getTime() <= Date.now())
+		return { ok: false, reason: 'expired' };
 
 	const members = await db
 		.select({ value: count() })
@@ -272,7 +280,12 @@ export async function acceptInvitation(
 	try {
 		db.transaction((tx) => {
 			const fresh = tx.select().from(invitations).where(eq(invitations.id, invitation.id)).all()[0];
-			if (!fresh || fresh.acceptedAt || fresh.revokedAt || fresh.expiresAt.getTime() <= Date.now())
+			if (
+				!fresh ||
+				fresh.acceptedAt ||
+				fresh.revokedAt ||
+				(fresh.expiresAt && fresh.expiresAt.getTime() <= Date.now())
+			)
 				throw new Error('INVITE_RACE');
 			const activeMembers =
 				tx

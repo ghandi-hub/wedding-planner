@@ -37,7 +37,11 @@
 						sebagai <strong class="text-on-surface">{data.email}</strong>.
 					</p>
 					<p class="font-body text-body-sm text-on-surface-variant">
-						Tautan berlaku sampai {expiresLabel}.
+						{#if expiresLabel}
+							Tautan berlaku sampai {expiresLabel}.
+						{:else}
+							Tautan ini tidak memiliki masa berlaku.
+						{/if}
 					</p>
 				</header>
 

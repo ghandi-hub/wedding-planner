@@ -81,15 +81,16 @@ export const actions: Actions = {
 				weddingId: locals.wedding.id,
 				email: parsed.data.email,
 				invitedBy: locals.user.id,
-				expiresInDays: parsed.data.expiresInDays
+				expiresInDays: parsed.data.expiresInDays === 0 ? null : parsed.data.expiresInDays
 			});
 		} catch {
 			return fail(403, { error: 'Hanya pemilik ruang kerja yang dapat mengundang.' });
 		}
 
-		const expiresAt = new Date(
-			Date.now() + parsed.data.expiresInDays * 24 * 60 * 60 * 1000
-		).toISOString();
+		const expiresAt =
+			parsed.data.expiresInDays === 0
+				? null
+				: new Date(Date.now() + parsed.data.expiresInDays * 24 * 60 * 60 * 1000).toISOString();
 
 		return {
 			ok: true,

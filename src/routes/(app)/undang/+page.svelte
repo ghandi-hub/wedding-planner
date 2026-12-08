@@ -12,7 +12,7 @@
 
 	const members = $derived(data.members);
 	const expiresLabel = $derived(
-		data.pending ? formatShortDate(new Date(data.pending.expiresAt)) : ''
+		data.pending?.expiresAt ? formatShortDate(new Date(data.pending.expiresAt)) : null
 	);
 
 	async function copyLink(link: string) {
@@ -93,9 +93,14 @@
 					<h3 class="font-title text-title-md text-on-surface">Tautan undangan siap</h3>
 				</div>
 				<p class="font-body text-body-md text-on-surface-variant">
-					Kirim tautan ini ke <strong class="text-on-surface">{form.email}</strong>. Berlaku sampai {formatShortDate(
-						new Date(form.expiresAt)
-					)}. Membuat tautan baru akan membatalkan tautan sebelumnya.
+					Kirim tautan ini ke <strong class="text-on-surface">{form.email}</strong>.
+					{#if form.expiresAt}
+						Berlaku sampai {formatShortDate(new Date(form.expiresAt))}.
+					{:else}
+						Tautan ini <strong class="text-on-surface">tanpa batas waktu</strong>; siapa pun yang
+						memegangnya bisa bergabung kapan saja.
+					{/if}
+					Membuat tautan baru akan membatalkan tautan sebelumnya.
 				</p>
 				<div class="flex flex-col sm:flex-row gap-gutter-sm">
 					<input
@@ -125,9 +130,13 @@
 			<p
 				class="rounded-md bg-surface-container text-on-surface-variant font-body text-body-sm px-gutter-md py-gutter-sm"
 			>
-				Undangan untuk <strong class="text-on-surface">{data.pending.email}</strong> masih berlaku
-				sampai {expiresLabel}. Tautannya tidak dapat ditampilkan ulang; buat undangan baru bila
-				tautan lama hilang.
+				Undangan untuk <strong class="text-on-surface">{data.pending.email}</strong>
+				{#if expiresLabel}
+					masih berlaku sampai {expiresLabel}.
+				{:else}
+					masih berlaku tanpa batas waktu.
+				{/if}
+				Tautannya tidak dapat ditampilkan ulang; buat undangan baru bila tautan lama hilang.
 			</p>
 		{/if}
 
@@ -171,6 +180,7 @@
 						<option value="7" selected>7 hari</option>
 						<option value="14">14 hari</option>
 						<option value="30">30 hari</option>
+						<option value="0">Tanpa kedaluwarsa</option>
 					</select>
 				</div>
 				<button type="submit" class="btn-primary shrink-0" disabled={submitting}>
