@@ -36,7 +36,7 @@
 
 <div class="flex flex-col gap-gutter-lg">
 	<div>
-		<h2 class="font-headline text-headline-md text-on-surface">Anggota Ruang Kerja</h2>
+		<h1 class="font-headline text-headline-md text-on-surface">Anggota Ruang Kerja</h1>
 		<p class="font-body text-body-md text-on-surface-variant mt-gutter-xs">
 			Ruang kerja ini dipakai berdua. Undang pasangan Anda dengan tautan undangan; tautan tersebut
 			hanya bisa dipakai satu kali.
@@ -52,9 +52,24 @@
 		</p>
 	{/if}
 
+	<section
+		class="surface-card p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm"
+		aria-label="Hak akses pasangan"
+	>
+		<div class="flex items-center gap-gutter-sm">
+			<Icon symbol="group" size={20} />
+			<h2 class="font-title text-title-md text-on-surface">Hak akses pasangan</h2>
+		</div>
+		<p class="font-body text-body-sm text-on-surface-variant">
+			Pasangan yang bergabung lewat tautan undangan berperan sebagai anggota ruang kerja dan dapat
+			melihat serta mengelola anggaran, pembayaran, vendor, tugas, dan dokumen bersama Anda. Hanya
+			pemilik ruang kerja yang dapat mengundang atau mencabut anggota.
+		</p>
+	</section>
+
 	<section class="surface-card p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md">
 		<div class="flex items-center justify-between gap-gutter-sm">
-			<h3 class="font-title text-title-md text-on-surface">Anggota aktif</h3>
+			<h2 class="font-title text-title-md text-on-surface">Anggota aktif</h2>
 			<span class="pill bg-surface-container text-on-surface-variant tabular-nums">
 				{members.length} / 2
 			</span>
@@ -126,8 +141,9 @@
 			</section>
 		{:else if data.pending}
 			<p
-				class="rounded-md bg-surface-container text-on-surface-variant font-body text-body-sm px-gutter-md py-gutter-sm"
+				class="rounded-md bg-warning-container text-on-warning-container font-body text-body-sm px-gutter-md py-gutter-sm"
 			>
+				<strong class="block">Undangan tertunda</strong>
 				Undangan untuk <strong class="text-on-surface">{data.pending.email}</strong>
 				{#if expiresLabel}
 					masih berlaku sampai {expiresLabel}.
@@ -159,13 +175,16 @@
 				class="flex flex-col sm:flex-row sm:items-end gap-gutter-md"
 			>
 				<div class="flex-1 min-w-0">
-					<label class="field-label" for="invite-email">Email pasangan</label>
+					<label class="field-label" for="invite-email"
+						>Email pasangan <span class="required-mark">*</span></label
+					>
 					<input
 						class="field"
 						id="invite-email"
 						name="email"
 						type="email"
 						required
+						aria-required="true"
 						autocomplete="off"
 						placeholder="nama@contoh.com"
 					/>

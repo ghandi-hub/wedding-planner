@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Icon from '$lib/components/Icon.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import { backdropClose } from '$lib/actions/backdrop-close';
 	import { formatIdr, formatShortDate, toDateInputValue } from '$lib/format';
 
 	let { data }: { data: any } = $props();
 
 	let weddingDialog: HTMLDialogElement | undefined = $state();
+	let inviteBannerVisible = $state(true);
 
 	const s = $derived(data.summary ?? { plannedTotal: 0, committedTotal: 0, paidTotal: 0 });
 	const remaining = $derived(Math.max(s.plannedTotal - s.paidTotal, 0));
@@ -64,6 +66,28 @@
 </script>
 
 <div class="flex flex-col gap-gutter-lg">
+	<!-- Partner invitation prompt (dismissible, owner only) -->
+	{#if data.role === 'owner' && (data.members?.length ?? 0) < 2 && inviteBannerVisible}
+		<section
+			class="surface-card px-gutter-md py-gutter-sm flex items-center gap-gutter-sm"
+			role="status"
+		>
+			<Icon symbol="favorite" size={18} />
+			<p class="font-body text-body-sm text-on-surface-variant flex-1 min-w-0">
+				Belum berdua? Undang pasangan Anda untuk merencanakan bersama.
+				<a href="/undang" class="text-primary underline underline-offset-2">Undang pasangan</a>
+			</p>
+			<button
+				type="button"
+				class="icon-btn"
+				aria-label="Tutup pengingat undangan"
+				onclick={() => (inviteBannerVisible = false)}
+			>
+				<Icon symbol="close" size={18} />
+			</button>
+		</section>
+	{/if}
+
 	<!-- Wedding editorial header -->
 	<section class="surface-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
 		<div
@@ -73,11 +97,11 @@
 				<span class="font-label text-label-md text-primary uppercase tracking-wider">
 					Pernikahan Kita
 				</span>
-				<h2
+				<h1
 					class="font-display text-display-lg-mobile lg:text-display-lg text-on-surface text-balance"
 				>
 					{couple}
-				</h2>
+				</h1>
 				<p class="font-body text-body-md text-on-surface-variant max-w-prose text-pretty">
 					{dateLabel ? `${dateLabel} • ` : ''}{data.wedding?.location ?? 'Lokasi belum diisi'}.
 					Semua anggaran, pembayaran, dan persiapan dikelola bersama dalam satu ruang kerja.
@@ -85,7 +109,7 @@
 			</div>
 			<div class="flex flex-wrap items-center gap-gutter-md pt-gutter-sm">
 				<div
-					class="px-gutter-md py-gutter-sm rounded-md bg-surface-container flex items-center gap-gutter-sm"
+					class="lg:hidden px-gutter-md py-gutter-sm rounded-md bg-surface-container flex items-center gap-gutter-sm"
 				>
 					<Icon symbol="calendar_month" size={20} />
 					<div>
@@ -107,14 +131,14 @@
 					<Icon symbol="edit" size={18} />
 					<span>Ubah Tanggal</span>
 				</button>
-				<a href="/transaksi" class="btn-primary">
+				<a href={data.budgetItemCount === 0 ? '/anggaran' : '/transaksi'} class="btn-primary">
 					<Icon symbol="add" size={18} />
-					<span>Catat Pembayaran</span>
+					<span>{data.budgetItemCount === 0 ? 'Tambah Item Anggaran' : 'Catat Pembayaran'}</span>
 				</a>
 			</div>
 		</div>
 		<div
-			class="lg:col-span-5 min-h-[180px] bg-surface-container relative flex items-end p-gutter-lg"
+			class="hidden lg:flex lg:col-span-5 min-h-[180px] bg-surface-container relative items-end p-gutter-lg"
 		>
 			<div
 				class="absolute inset-0 opacity-[0.16]"
@@ -180,15 +204,17 @@
 
 		<article class="surface-card p-gutter-lg flex flex-col justify-between gap-gutter-sm">
 			<header class="flex items-center justify-between gap-gutter-sm">
-				<h3 class="font-label text-label-md text-on-surface-variant">Sisa Anggaran</h3>
+				<h3 class="font-label text-label-md text-on-surface-variant">Dana Siap</h3>
 				<Icon symbol="savings" size={20} />
 			</header>
 			<div>
-				<p class="font-headline text-headline-md text-primary tabular-nums">
+				<p class="font-headline text-headline-md text-primary tabular-nums whitespace-nowrap">
 					{formatIdr(data.totalSourceBalance ?? 0)}
 				</p>
-				<p class="font-body text-body-sm text-on-surface-variant mt-gutter-xs tabular-nums">
-					dari saldo sumber dana
+				<p
+					class="font-body text-body-sm text-on-surface-variant mt-gutter-xs tabular-nums whitespace-nowrap"
+				>
+					Saldo sumber dana • Sisa rencana {formatIdr(remaining)}
 				</p>
 			</div>
 		</article>
@@ -214,7 +240,7 @@
 			<div class="bg-surface-container-low rounded-md p-gutter-md flex flex-col gap-gutter-sm">
 				<div class="flex items-center justify-between gap-gutter-sm">
 					<span class="font-title text-title-sm text-on-surface">Realisasi Keseluruhan</span>
-					<span class="font-title text-title-sm text-primary tabular-nums">
+					<span class="font-title text-title-sm text-primary tabular-nums whitespace-nowrap">
 						{formatIdr(s.paidTotal)} / {formatIdr(s.plannedTotal)} ({spentShare}%)
 					</span>
 				</div>
@@ -267,11 +293,13 @@
 						</div>
 					</div>
 				{:else}
-					<p class="font-body text-body-md text-on-surface-variant">
-						Belum ada item anggaran. <a class="text-primary underline" href="/anggaran"
-							>Tambah item pertama</a
-						>.
-					</p>
+					<EmptyState
+						icon="account_balance_wallet"
+						title="Belum ada item anggaran"
+						message="Mulai dari item pertama agar progres dan realisasi bisa dipantau."
+						actionLabel="Tambah Item Anggaran"
+						actionHref="/anggaran"
+					/>
 				{/each}
 			</div>
 		</div>
@@ -352,7 +380,13 @@
 	</section>
 </div>
 
-<dialog bind:this={weddingDialog} class="dialog" use:backdropClose>
+<dialog
+	bind:this={weddingDialog}
+	class="dialog"
+	use:backdropClose
+	aria-modal="true"
+	aria-labelledby="wedding-dialog-title"
+>
 	<form
 		method="POST"
 		action="?/updateWedding"
@@ -361,10 +395,21 @@
 				await update();
 				weddingDialog?.close();
 			}}
-		class="flex flex-col gap-gutter-md"
 	>
-		<h3 class="font-headline text-headline-sm text-on-surface">Ubah detail pernikahan</h3>
-		<div class="flex flex-col gap-gutter-md">
+		<div class="dialog-header">
+			<h3 id="wedding-dialog-title" class="font-headline text-headline-sm text-on-surface">
+				Ubah detail pernikahan
+			</h3>
+			<button
+				type="button"
+				class="icon-btn dialog-close"
+				aria-label="Tutup"
+				onclick={() => weddingDialog?.close()}
+			>
+				<Icon symbol="close" size={20} />
+			</button>
+		</div>
+		<div class="dialog-body">
 			<div>
 				<label class="field-label" for="wed-title">Judul pernikahan</label>
 				<input
@@ -398,7 +443,7 @@
 				/>
 			</div>
 		</div>
-		<div class="flex justify-end gap-gutter-sm">
+		<div class="dialog-footer">
 			<button type="button" class="btn-outline" onclick={() => weddingDialog?.close()}>Batal</button
 			>
 			<button type="submit" class="btn-primary">Simpan perubahan</button>

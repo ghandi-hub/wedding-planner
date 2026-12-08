@@ -198,6 +198,7 @@
 		gap: var(--spacing-gutter-sm);
 		padding: var(--spacing-gutter-sm) var(--spacing-gutter-md);
 		border-radius: var(--radius-DEFAULT);
+		overflow: hidden;
 		color: var(--color-on-surface-variant);
 		font-family: var(--font-label);
 		font-size: 14px;
@@ -339,6 +340,28 @@
 		margin-bottom: 4px;
 	}
 
+	.required-mark {
+		color: var(--color-error);
+		font-weight: 600;
+	}
+
+	.currency-prefix {
+		position: absolute;
+		left: 12px;
+		top: 50%;
+		transform: translateY(-50%);
+		pointer-events: none;
+		font-family: var(--font-label);
+		font-size: 12px;
+		line-height: 16px;
+		font-weight: 500;
+		color: var(--color-on-surface-variant);
+	}
+
+	.field-currency {
+		padding-left: 38px;
+	}
+
 	.pill {
 		display: inline-flex;
 		align-items: center;
@@ -356,8 +379,10 @@
 		position: fixed;
 		inset: 0;
 		margin: auto;
-		max-height: calc(100dvh - 32px);
-		overflow-y: auto;
+		max-height: 85dvh;
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
 		border: none;
 		border-radius: var(--radius-lg);
 		padding: 0;
@@ -371,16 +396,76 @@
 		background: rgb(52 54 49 / 0.4);
 	}
 
+	/* Sticky header + scrollable body + sticky footer keep actions reachable on
+	   small screens and with the soft keyboard open. */
 	.dialog form {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+		margin: 0;
+		padding: 0;
+	}
+
+	.dialog-header {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: var(--spacing-gutter-sm);
 		padding: var(--spacing-gutter-lg);
+		border-bottom: 1px solid var(--color-outline-variant);
+		flex: 0 0 auto;
+	}
+
+	.dialog-body {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-gutter-md);
+		padding: var(--spacing-gutter-lg);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		min-height: 0;
+		flex: 1 1 auto;
+	}
+
+	.dialog-footer {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: var(--spacing-gutter-sm);
+		padding: var(--spacing-gutter-md) var(--spacing-gutter-lg);
+		border-top: 1px solid var(--color-outline-variant);
+		background: var(--color-surface-container-lowest);
+		flex: 0 0 auto;
+	}
+
+	.dialog-close {
+		width: 44px;
+		height: 44px;
+		margin: -8px -8px 0 0;
+		flex: 0 0 auto;
+	}
+
+	/* Bottom sheet for secondary destinations on small screens. */
+	.sheet {
+		inset: auto 0 0 0;
+		margin: 0;
+		width: 100%;
+		max-width: none;
+		max-height: 85dvh;
+		border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+	}
+
+	.sheet-body {
+		padding: var(--spacing-gutter-md) var(--spacing-gutter-md)
+			calc(var(--spacing-gutter-md) + env(safe-area-inset-bottom));
 	}
 
 	.icon-btn {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: 32px;
-		height: 32px;
+		min-width: 44px;
+		min-height: 44px;
 		border-radius: var(--radius-DEFAULT);
 		color: var(--color-on-surface-variant);
 		cursor: pointer;
@@ -388,6 +473,18 @@
 
 	.icon-btn:hover {
 		background: var(--color-surface-container);
+		color: var(--color-on-surface);
+	}
+
+	/* Destructive icon actions stay visually separated and turn red on hover. */
+	.icon-btn-danger {
+		margin-left: var(--spacing-gutter-sm);
+	}
+
+	.icon-btn-danger:hover,
+	.icon-btn-danger:focus-visible {
+		background: color-mix(in srgb, var(--color-error) 8%, transparent);
+		color: var(--color-error);
 	}
 
 	summary.icon-btn {

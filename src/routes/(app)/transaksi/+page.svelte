@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Icon from '$lib/components/Icon.svelte';
+	import CurrencyInput from '$lib/components/CurrencyInput.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import { backdropClose } from '$lib/actions/backdrop-close';
 	import { formatIdr, formatShortDate, toDateInputValue } from '$lib/format';
 
@@ -40,6 +42,7 @@
 	const sources = $derived(data.sources ?? []);
 	const members = $derived(data.members ?? []);
 	const today = new Date();
+	const hasBudgetItems = $derived(items.length > 0);
 
 	const methodLabel: Record<string, string> = {
 		transfer: 'Transfer',
@@ -53,7 +56,7 @@
 <div class="flex flex-col gap-gutter-lg">
 	<div class="flex flex-wrap items-end justify-between gap-gutter-md">
 		<div>
-			<h2 class="font-headline text-headline-md text-on-surface">Pembayaran</h2>
+			<h1 class="font-headline text-headline-md text-on-surface">Pembayaran</h1>
 			<p class="font-body text-body-md text-on-surface-variant mt-gutter-xs">
 				Tiap pembayaran terhubung ke satu item anggaran dan satu sumber dana.
 			</p>
@@ -82,19 +85,25 @@
 	<section class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
 		<article class="surface-card p-gutter-lg">
 			<p class="font-label text-label-md text-on-surface-variant">Total Dibayar</p>
-			<p class="font-headline text-headline-md text-on-surface tabular-nums mt-gutter-xs">
+			<p
+				class="font-headline text-headline-md text-on-surface tabular-nums whitespace-nowrap mt-gutter-xs"
+			>
 				{formatIdr(s.paidTotal)}
 			</p>
 		</article>
 		<article class="surface-card p-gutter-lg">
 			<p class="font-label text-label-md text-on-surface-variant">Bulan Ini</p>
-			<p class="font-headline text-headline-md text-on-surface tabular-nums mt-gutter-xs">
+			<p
+				class="font-headline text-headline-md text-on-surface tabular-nums whitespace-nowrap mt-gutter-xs"
+			>
 				{formatIdr(totalThisMonth)}
 			</p>
 		</article>
 		<article class="surface-card p-gutter-lg">
 			<p class="font-label text-label-md text-on-surface-variant">Sisa Tagihan</p>
-			<p class="font-headline text-headline-md text-on-surface tabular-nums mt-gutter-xs">
+			<p
+				class="font-headline text-headline-md text-on-surface tabular-nums whitespace-nowrap mt-gutter-xs"
+			>
 				{formatIdr(Math.max(s.committedTotal - s.paidTotal, 0))}
 			</p>
 		</article>
@@ -103,7 +112,7 @@
 	<section class="surface-card p-gutter-lg flex flex-col gap-gutter-md">
 		<div class="flex flex-wrap items-center justify-between gap-gutter-sm">
 			<div>
-				<h3 class="font-headline text-headline-sm text-on-surface">Sumber Dana</h3>
+				<h2 class="font-headline text-headline-sm text-on-surface">Sumber Dana</h2>
 				<p class="font-body text-body-sm text-on-surface-variant">
 					Rekening atau kas yang dipakai membayar. Dipilih saat mencatat pembayaran.
 				</p>
@@ -113,9 +122,13 @@
 			</button>
 		</div>
 		{#if sources.length === 0}
-			<p class="font-body text-body-md text-on-surface-variant">
-				Belum ada sumber dana. Tambahkan dulu supaya bisa dipilih saat mencatat pembayaran.
-			</p>
+			<EmptyState
+				icon="savings"
+				title="Belum ada sumber dana"
+				message="Tambahkan rekening atau kas dulu supaya bisa dipilih saat mencatat pembayaran."
+				actionLabel="Tambah Sumber Dana"
+				onaction={() => sourceDialog?.showModal()}
+			/>
 		{:else}
 			<ul class="flex flex-wrap gap-gutter-sm">
 				{#each sources as source (source.id)}
@@ -123,7 +136,7 @@
 						class="flex items-center gap-gutter-sm rounded-md bg-surface-container-low px-gutter-md py-gutter-sm"
 					>
 						<Icon symbol="savings" size={18} />
-						<div>
+						<div class="min-w-0">
 							<p class="font-title text-title-sm text-on-surface">{source.name}</p>
 							<p class="font-body text-body-sm text-on-surface-variant">
 								{source.ownershipType === 'individual'
@@ -132,7 +145,7 @@
 								• Saldo {formatIdr(source.balance ?? 0)}
 							</p>
 						</div>
-						<div class="flex items-center gap-1 ml-auto">
+						<div class="flex items-center gap-gutter-sm ml-auto">
 							<button
 								type="button"
 								class="icon-btn"
@@ -146,7 +159,7 @@
 								<input type="hidden" name="id" value={source.id} />
 								<button
 									type="submit"
-									class="icon-btn"
+									class="icon-btn icon-btn-danger"
 									aria-label={`Arsipkan ${source.name}`}
 									title="Arsipkan"
 								>
@@ -167,13 +180,13 @@
 			<span class="col-span-2">Tanggal</span>
 			<span class="col-span-4">Item</span>
 			<span class="col-span-2 text-right">Nominal</span>
-			<span class="col-span-3">Metode & Sumber</span>
+			<span class="col-span-3">Metode &amp; Sumber</span>
 			<span class="col-span-1"></span>
 		</div>
 		<ul class="divide-y divide-outline-variant">
 			{#each payments as payment (payment.id)}
 				<li
-					class="px-gutter-md lg:px-gutter-lg py-gutter-md flex items-center gap-gutter-sm hover:bg-surface-container-low transition-colors"
+					class="px-gutter-md lg:px-gutter-lg py-gutter-md flex flex-wrap md:flex-nowrap md:items-center gap-gutter-sm hover:bg-surface-container-low transition-colors"
 				>
 					<span
 						class="hidden md:block md:col-span-2 font-body text-body-sm text-on-surface-variant tabular-nums w-20 shrink-0"
@@ -190,7 +203,8 @@
 								: ''}
 						</p>
 					</div>
-					<span class="font-body text-body-md text-on-surface tabular-nums shrink-0"
+					<span
+						class="font-body text-body-md text-on-surface tabular-nums whitespace-nowrap shrink-0"
 						>{formatIdr(payment.amount)}</span
 					>
 					<span
@@ -200,94 +214,167 @@
 							? (methodLabel[payment.paymentMethod] ?? payment.paymentMethod)
 							: 'Metode belum diisi'} • {payment.fundingSourceName ?? 'Sumber dana belum diisi'}
 					</span>
-					<form method="POST" action="?/deletePayment" use:enhance class="shrink-0">
+					<form method="POST" action="?/deletePayment" use:enhance class="shrink-0 ml-auto">
 						<input type="hidden" name="id" value={payment.id} />
-						<button type="submit" class="icon-btn" aria-label="Hapus pembayaran" title="Hapus">
+						<button
+							type="submit"
+							class="icon-btn icon-btn-danger"
+							aria-label="Hapus pembayaran"
+							title="Hapus"
+						>
 							<Icon symbol="delete" size={18} />
 						</button>
 					</form>
 				</li>
 			{:else}
-				<li
-					class="px-gutter-lg py-gutter-xl text-center font-body text-body-md text-on-surface-variant"
-				>
-					Belum ada pembayaran tercatat.
+				<li>
+					{#if hasBudgetItems}
+						<EmptyState
+							icon="receipt_long"
+							title="Belum ada pembayaran tercatat"
+							message="Catat pembayaran pertama agar realisasi anggaran mulai terpantau."
+							actionLabel="Catat Pembayaran"
+							onaction={() => dialog?.showModal()}
+						/>
+					{:else}
+						<EmptyState
+							icon="account_balance_wallet"
+							title="Belum ada item anggaran"
+							message="Pembayaran harus terhubung ke item anggaran. Buat item anggaran dulu."
+							actionLabel="Buat Item Anggaran"
+							actionHref="/anggaran"
+						/>
+					{/if}
 				</li>
 			{/each}
 		</ul>
 	</section>
 </div>
 
-<dialog bind:this={dialog} class="dialog" use:backdropClose>
-	<form method="POST" action="?/addPayment" use:enhance class="flex flex-col gap-gutter-md">
-		<h3 class="font-headline text-headline-sm text-on-surface">Catat pembayaran</h3>
-		<div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-			<div class="sm:col-span-2">
-				<label class="field-label" for="pay-item">Item anggaran</label>
-				<select class="field" id="pay-item" name="budgetItemId" required>
-					{#each items as item (item.id)}
-						<option value={item.id}>{item.title} ({item.categoryName})</option>
-					{/each}
-				</select>
-			</div>
-			<div>
-				<label class="field-label" for="pay-amount">Nominal (Rp)</label>
-				<input
-					class="field tabular-nums"
-					id="pay-amount"
-					name="amount"
-					inputmode="numeric"
-					required
-					placeholder="2500000"
-				/>
-			</div>
-			<div>
-				<label class="field-label" for="pay-date">Tanggal bayar</label>
-				<input
-					class="field"
-					id="pay-date"
-					name="paidAt"
-					type="date"
-					required
-					value={toDateInputValue(today)}
-				/>
-			</div>
-			<div>
-				<label class="field-label" for="pay-source">Sumber dana</label>
-				<select class="field" id="pay-source" name="fundingSourceId">
-					<option value="">Belum ditentukan</option>
-					{#each data.sources ?? [] as source (source.id)}
-						<option value={source.id}>{source.name}</option>
-					{/each}
-				</select>
-			</div>
-			<div>
-				<label class="field-label" for="pay-method">Metode</label>
-				<select class="field" id="pay-method" name="paymentMethod">
-					<option value="transfer">Transfer</option>
-					<option value="cash">Tunai</option>
-					<option value="card">Kartu</option>
-					<option value="qris">QRIS</option>
-					<option value="other">Lainnya</option>
-				</select>
-			</div>
-			<div class="sm:col-span-2">
-				<label class="field-label" for="pay-ref">Nomor referensi</label>
-				<input class="field" id="pay-ref" name="referenceNumber" maxlength={80} />
-			</div>
-			<div class="sm:col-span-2">
-				<label class="field-label" for="pay-notes">Catatan</label>
-				<input class="field" id="pay-notes" name="notes" maxlength={400} />
+<dialog
+	bind:this={dialog}
+	class="dialog"
+	use:backdropClose
+	aria-modal="true"
+	aria-labelledby="payment-dialog-title"
+>
+	<form method="POST" action="?/addPayment" use:enhance>
+		<div class="dialog-header">
+			<h3 id="payment-dialog-title" class="font-headline text-headline-sm text-on-surface">
+				Catat pembayaran
+			</h3>
+			<button
+				type="button"
+				class="icon-btn dialog-close"
+				aria-label="Tutup"
+				onclick={() => dialog?.close()}
+			>
+				<Icon symbol="close" size={20} />
+			</button>
+		</div>
+		<div class="dialog-body">
+			{#if !hasBudgetItems}
+				<div
+					class="rounded-md bg-warning-container text-on-warning-container px-gutter-md py-gutter-sm flex flex-col gap-gutter-sm"
+				>
+					<p class="font-body text-body-sm">
+						Belum ada item anggaran. Buat item anggaran terlebih dahulu agar pembayaran dapat
+						dicatat.
+					</p>
+					<a href="/anggaran" class="btn-outline self-start bg-surface-container-lowest">
+						<Icon symbol="add" size={18} /><span>Buat Item Anggaran</span>
+					</a>
+				</div>
+			{/if}
+			<div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+				<div class="sm:col-span-2">
+					<label class="field-label" for="pay-item"
+						>Item anggaran <span class="required-mark">*</span></label
+					>
+					<select
+						class="field"
+						id="pay-item"
+						name="budgetItemId"
+						required
+						aria-required="true"
+						disabled={!hasBudgetItems}
+					>
+						{#each items as item (item.id)}
+							<option value={item.id}>{item.title} ({item.categoryName})</option>
+						{/each}
+					</select>
+				</div>
+				<div>
+					<label class="field-label" for="pay-amount"
+						>Nominal <span class="required-mark">*</span></label
+					>
+					<CurrencyInput
+						id="pay-amount"
+						name="amount"
+						required
+						placeholder="2.500.000"
+						ariaLabel="Nominal pembayaran dalam rupiah"
+					/>
+				</div>
+				<div>
+					<label class="field-label" for="pay-date"
+						>Tanggal bayar <span class="required-mark">*</span></label
+					>
+					<input
+						class="field"
+						id="pay-date"
+						name="paidAt"
+						type="date"
+						required
+						aria-required="true"
+						value={toDateInputValue(today)}
+					/>
+				</div>
+				<div>
+					<label class="field-label" for="pay-source">Sumber dana</label>
+					<select class="field" id="pay-source" name="fundingSourceId">
+						<option value="">Belum ditentukan</option>
+						{#each data.sources ?? [] as source (source.id)}
+							<option value={source.id}>{source.name}</option>
+						{/each}
+					</select>
+				</div>
+				<div>
+					<label class="field-label" for="pay-method">Metode</label>
+					<select class="field" id="pay-method" name="paymentMethod">
+						<option value="transfer">Transfer</option>
+						<option value="cash">Tunai</option>
+						<option value="card">Kartu</option>
+						<option value="qris">QRIS</option>
+						<option value="other">Lainnya</option>
+					</select>
+				</div>
+				<div class="sm:col-span-2">
+					<label class="field-label" for="pay-ref">Nomor referensi</label>
+					<input class="field" id="pay-ref" name="referenceNumber" maxlength={80} />
+				</div>
+				<div class="sm:col-span-2">
+					<label class="field-label" for="pay-notes">Catatan</label>
+					<input class="field" id="pay-notes" name="notes" maxlength={400} />
+				</div>
 			</div>
 		</div>
-		<div class="flex justify-end gap-gutter-sm">
+		<div class="dialog-footer">
 			<button type="button" class="btn-outline" onclick={() => dialog?.close()}>Batal</button>
-			<button type="submit" class="btn-primary">Simpan pembayaran</button>
+			<button type="submit" class="btn-primary" disabled={!hasBudgetItems}>
+				Simpan pembayaran
+			</button>
 		</div>
 	</form>
 </dialog>
 
-<dialog bind:this={sourceDialog} class="dialog" use:backdropClose>
+<dialog
+	bind:this={sourceDialog}
+	class="dialog"
+	use:backdropClose
+	aria-modal="true"
+	aria-labelledby="source-dialog-title"
+>
 	<form
 		method="POST"
 		action="?/addSource"
@@ -296,29 +383,42 @@
 				await update();
 				sourceDialog?.close();
 			}}
-		class="flex flex-col gap-gutter-md"
 	>
-		<h3 class="font-headline text-headline-sm text-on-surface">Tambah sumber dana</h3>
-		<div class="flex flex-col gap-gutter-md">
+		<div class="dialog-header">
+			<h3 id="source-dialog-title" class="font-headline text-headline-sm text-on-surface">
+				Tambah sumber dana
+			</h3>
+			<button
+				type="button"
+				class="icon-btn dialog-close"
+				aria-label="Tutup"
+				onclick={() => sourceDialog?.close()}
+			>
+				<Icon symbol="close" size={20} />
+			</button>
+		</div>
+		<div class="dialog-body">
 			<div>
-				<label class="field-label" for="src-name">Nama sumber</label>
+				<label class="field-label" for="src-name"
+					>Nama sumber <span class="required-mark">*</span></label
+				>
 				<input
 					class="field"
 					id="src-name"
 					name="name"
 					required
+					aria-required="true"
 					maxlength={80}
 					placeholder="Rekening BCA"
 				/>
 			</div>
 			<div>
-				<label class="field-label" for="src-opening">Saldo awal (Rp)</label>
-				<input
-					class="field tabular-nums"
+				<label class="field-label" for="src-opening">Saldo awal</label>
+				<CurrencyInput
 					id="src-opening"
 					name="openingBalanceAmount"
-					inputmode="numeric"
 					placeholder="0"
+					ariaLabel="Saldo awal dalam rupiah"
 				/>
 			</div>
 			<div>
@@ -333,7 +433,7 @@
 					<label class="field-label" for="src-owner">Pemilik</label>
 					<select class="field" id="src-owner" name="ownerUserId">
 						{#each members as member (member.id)}
-							<option value={member.id}>{member.name ?? member.email}</option>
+							<option value={member.id}>{member.displayName ?? member.name ?? member.email}</option>
 						{/each}
 					</select>
 				</div>
@@ -343,14 +443,20 @@
 				<input class="field" id="src-notes" name="notes" maxlength={400} />
 			</div>
 		</div>
-		<div class="flex justify-end gap-gutter-sm">
+		<div class="dialog-footer">
 			<button type="button" class="btn-outline" onclick={() => sourceDialog?.close()}>Batal</button>
 			<button type="submit" class="btn-primary">Simpan sumber dana</button>
 		</div>
 	</form>
 </dialog>
 
-<dialog bind:this={editDialog} class="dialog" use:backdropClose>
+<dialog
+	bind:this={editDialog}
+	class="dialog"
+	use:backdropClose
+	aria-modal="true"
+	aria-labelledby="edit-source-dialog-title"
+>
 	{#if editId}
 		<form
 			method="POST"
@@ -360,30 +466,44 @@
 					await update();
 					editDialog?.close();
 				}}
-			class="flex flex-col gap-gutter-md"
 		>
-			<h3 class="font-headline text-headline-sm text-on-surface">Edit sumber dana</h3>
-			<input type="hidden" name="id" value={editId} />
-			<div class="flex flex-col gap-gutter-md">
+			<div class="dialog-header">
+				<h3 id="edit-source-dialog-title" class="font-headline text-headline-sm text-on-surface">
+					Edit sumber dana
+				</h3>
+				<button
+					type="button"
+					class="icon-btn dialog-close"
+					aria-label="Tutup"
+					onclick={() => editDialog?.close()}
+				>
+					<Icon symbol="close" size={20} />
+				</button>
+			</div>
+			<div class="dialog-body">
+				<input type="hidden" name="id" value={editId} />
 				<div>
-					<label class="field-label" for="edit-name">Nama sumber</label>
+					<label class="field-label" for="edit-name"
+						>Nama sumber <span class="required-mark">*</span></label
+					>
 					<input
 						class="field"
 						id="edit-name"
 						name="name"
 						required
+						aria-required="true"
 						maxlength={80}
 						bind:value={editName}
 					/>
 				</div>
 				<div>
-					<label class="field-label" for="edit-opening">Saldo awal (Rp)</label>
-					<input
-						class="field tabular-nums"
+					<label class="field-label" for="edit-opening">Saldo awal</label>
+					<CurrencyInput
 						id="edit-opening"
 						name="openingBalanceAmount"
-						inputmode="numeric"
-						bind:value={editOpening}
+						placeholder="0"
+						ariaLabel="Saldo awal dalam rupiah"
+						value={editOpening}
 					/>
 				</div>
 				<div>
@@ -398,7 +518,9 @@
 						<label class="field-label" for="edit-owner">Pemilik</label>
 						<select class="field" id="edit-owner" name="ownerUserId" bind:value={editOwner}>
 							{#each members as member (member.id)}
-								<option value={member.id}>{member.name ?? member.email}</option>
+								<option value={member.id}
+									>{member.displayName ?? member.name ?? member.email}</option
+								>
 							{/each}
 						</select>
 					</div>
@@ -414,7 +536,7 @@
 					/>
 				</div>
 			</div>
-			<div class="flex justify-end gap-gutter-sm">
+			<div class="dialog-footer">
 				<button type="button" class="btn-outline" onclick={() => editDialog?.close()}>Batal</button>
 				<button type="submit" class="btn-primary">Simpan perubahan</button>
 			</div>

@@ -3,7 +3,7 @@ import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { getDb } from '$lib/server/db/client';
 import { activityLogs, users } from '$lib/server/db/schema';
-import { budgetSummary, categoryBreakdown } from '$lib/server/services/budgets';
+import { budgetSummary, categoryBreakdown, listBudgetItems } from '$lib/server/services/budgets';
 import { listChecklist } from '$lib/server/services/checklists';
 import { listVendors } from '$lib/server/services/vendors';
 import { updateWeddingDetails } from '$lib/server/services/weddings';
@@ -15,7 +15,7 @@ export const load: PageServerLoad = async ({ parent }) => {
 	if (!wedding) return { summary: null, categories: [], tasks: [], activity: [], vendors: [] };
 	const db = getDb();
 
-	const [summary, categories, checklist, activity, vendors, sources] = await Promise.all([
+	const [summary, categories, checklist, activity, vendors, sources, items] = await Promise.all([
 		budgetSummary(db, wedding.id),
 		categoryBreakdown(db, wedding.id),
 		listChecklist(db, wedding.id),
@@ -33,7 +33,8 @@ export const load: PageServerLoad = async ({ parent }) => {
 			.orderBy(desc(activityLogs.createdAt))
 			.limit(5),
 		listVendors(db, wedding.id),
-		listFundingSources(db, wedding.id)
+		listFundingSources(db, wedding.id),
+		listBudgetItems(db, wedding.id)
 	]);
 
 	const totalSourceBalance = sources.reduce((sum, source) => sum + source.balance, 0);
@@ -42,7 +43,15 @@ export const load: PageServerLoad = async ({ parent }) => {
 		.filter((task) => task.status === 'todo' || task.status === 'in_progress')
 		.slice(0, 5);
 
-	return { summary, categories, tasks: openTasks, activity, vendors, totalSourceBalance };
+	return {
+		summary,
+		categories,
+		tasks: openTasks,
+		activity,
+		vendors,
+		totalSourceBalance,
+		budgetItemCount: items.length
+	};
 };
 
 export const actions: Actions = {

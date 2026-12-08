@@ -8,6 +8,7 @@ import {
 	listVendors,
 	selectQuote
 } from '$lib/server/services/vendors';
+import { listCategories } from '$lib/server/services/budgets';
 import { parseDateInput, parseIdr } from '$lib/format';
 
 const messageFor = (error: unknown) =>
@@ -17,14 +18,17 @@ const messageFor = (error: unknown) =>
 
 export const load: PageServerLoad = async ({ parent }) => {
 	const { wedding } = await parent();
-	if (!wedding) return { vendors: [], quotesByVendor: {} };
+	if (!wedding) return { vendors: [], quotesByVendor: {}, categories: [] };
 	const db = getDb();
-	const vendors = await listVendors(db, wedding.id);
+	const [vendors, categories] = await Promise.all([
+		listVendors(db, wedding.id),
+		listCategories(db, wedding.id)
+	]);
 	const quotesByVendor: Record<string, Awaited<ReturnType<typeof listQuotes>>> = {};
 	for (const vendor of vendors) {
 		quotesByVendor[vendor.id] = await listQuotes(db, wedding.id, vendor.id);
 	}
-	return { vendors, quotesByVendor };
+	return { vendors, quotesByVendor, categories };
 };
 
 export const actions: Actions = {
