@@ -29,14 +29,14 @@ Aplikasi perencana pernikahan (wedding planner) yang di-hosting sendiri. Kelola 
 
 ## Teknologi
 
-| Bagian | Teknologi |
-| --- | --- |
-| Framework | SvelteKit 2, Svelte 5 (runes), TypeScript strict |
-| Styling | Tailwind CSS 4, font self-hosted (Commissioner, Crimson Pro, Source Code Pro) |
-| Database | SQLite via better-sqlite3, Drizzle ORM |
-| Validasi | Zod |
-| Autentikasi | Argon2id (@node-rs/argon2), session cookie |
-| Runtime | Node.js 24 LTS, adapter-node |
+| Bagian      | Teknologi                                                                     |
+| ----------- | ----------------------------------------------------------------------------- |
+| Framework   | SvelteKit 2, Svelte 5 (runes), TypeScript strict                              |
+| Styling     | Tailwind CSS 4, font self-hosted (Commissioner, Crimson Pro, Source Code Pro) |
+| Database    | SQLite via better-sqlite3, Drizzle ORM                                        |
+| Validasi    | Zod                                                                           |
+| Autentikasi | Argon2id (@node-rs/argon2), session cookie                                    |
+| Runtime     | Node.js 24 LTS, adapter-node                                                  |
 
 ## Prasyarat
 
@@ -55,13 +55,13 @@ pnpm install --frozen-lockfile
 
 Variabel lingkungan yang digunakan saat menjalankan build produksi:
 
-| Variabel | Wajib | Keterangan |
-| --- | --- | --- |
-| `DATABASE_PATH` | Ya | Lokasi file SQLite, mis. `../data/everafter.db` |
-| `UPLOAD_DIR` | Ya | Folder penyimpanan dokumen terunggah |
-| `APP_ORIGIN` | Ya | Origin aplikasi, mis. `http://localhost:3000` |
-| `ORIGIN` | Ya | Harus identik dengan `APP_ORIGIN` (validasi CSRF SvelteKit) |
-| `NODE_ENV` | Ya | Set `production` |
+| Variabel        | Wajib | Keterangan                                                  |
+| --------------- | ----- | ----------------------------------------------------------- |
+| `DATABASE_PATH` | Ya    | Lokasi file SQLite, mis. `../data/everafter.db`             |
+| `UPLOAD_DIR`    | Ya    | Folder penyimpanan dokumen terunggah                        |
+| `APP_ORIGIN`    | Ya    | Origin aplikasi, mis. `http://localhost:3000`               |
+| `ORIGIN`        | Ya    | Harus identik dengan `APP_ORIGIN` (validasi CSRF SvelteKit) |
+| `NODE_ENV`      | Ya    | Set `production`                                            |
 
 Migrasi database berjalan otomatis saat server pertama kali dijalankan.
 
@@ -153,8 +153,8 @@ Gunakan bind mount ke disk lokal, bukan named volume Docker, supaya data mudah d
 services:
   app:
     volumes:
-      - /srv/everafter/data:/app/data        # database + WAL + SHM
-      - /srv/everafter/uploads:/app/uploads  # dokumen terunggah
+      - /srv/everafter/data:/app/data # database + WAL + SHM
+      - /srv/everafter/uploads:/app/uploads # dokumen terunggah
 ```
 
 - Disk harus lokal dan persisten: SSD/HDD internal, atau disk USB yang selalu ter-mount tetap. Jangan SMB/NFS, jangan folder sinkronisasi cloud (OneDrive, Google Drive, Dropbox). File locking tidak andal di sana dan SQLite bisa korup.
