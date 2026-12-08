@@ -197,7 +197,7 @@
 									<summary class="icon-btn" aria-label="Ubah item"
 										><Icon symbol="more_vert" size={18} /></summary
 									>
-									<div class="absolute right-0 z-10 mt-1 w-44 surface-card p-1 flex flex-col">
+									<div class="absolute right-0 z-50 mt-1 w-44 surface-card p-1 flex flex-col">
 										<a class="menu-item" href={`/transaksi?item=${item.id}#catat`}
 											>Catat pembayaran</a
 										>
