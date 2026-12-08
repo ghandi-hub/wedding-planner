@@ -113,9 +113,9 @@ export function daysUntil(date: Date | number, now: Date = new Date()): number {
 	return Math.round((startOfTarget - startOfNow) / 86_400_000);
 }
 
-/** Short label for a URL: first 10 characters plus an ellipsis. */
+/** Short label for a URL: first 20 characters plus an ellipsis. */
 export function shortUrlLabel(url: string): string {
-	return url.length > 10 ? `${url.slice(0, 10)}…` : url;
+	return url.length > 20 ? `${url.slice(0, 20)}…` : url;
 }
 
 /** Returns the text as a normalized absolute http(s) URL, or null when it is not one. */

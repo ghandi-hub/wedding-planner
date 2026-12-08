@@ -37,6 +37,7 @@
 	let categoryDialog: HTMLDialogElement | undefined = $state();
 	let itemDialog: HTMLDialogElement | undefined = $state();
 	let editing: any | null = $state();
+	let showCategories = $state(false);
 
 	function openEdit(item: any) {
 		editing = item;
@@ -85,37 +86,59 @@
 
 	<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
 		{#each [{ label: 'Total Rencana', value: s.plannedTotal, sub: `${items.length} item` }, { label: 'Total Komitmen', value: s.committedTotal, sub: `${pct(s.committedTotal, s.plannedTotal)}% dari rencana` }, { label: 'Sudah Dibayar', value: s.paidTotal, sub: `${pct(s.paidTotal, s.plannedTotal)}% dari rencana` }, { label: 'Sisa Rencana', value: Math.max(s.plannedTotal - s.paidTotal, 0), sub: `${sources.length} sumber dana • dana siap ${formatIdr(totalBalance)}` }] as card (card.label)}
-			<article class="surface-card p-gutter-lg">
+			<article class="surface-card p-gutter-lg flex flex-col">
 				<p class="font-label text-label-md text-on-surface-variant">{card.label}</p>
 				<p class="font-headline text-headline-sm text-on-surface tabular-nums mt-gutter-xs">
 					{formatIdr(card.value)}
 				</p>
 				<p class="font-body text-body-sm text-on-surface-variant mt-1">{card.sub}</p>
+				{#if card.label === 'Total Rencana'}
+					<button
+						type="button"
+						class="btn-outline mt-gutter-sm self-start"
+						aria-expanded={showCategories}
+						aria-controls="panel-kategori"
+						onclick={() => (showCategories = !showCategories)}
+					>
+						<Icon symbol={showCategories ? 'expand_less' : 'category'} size={16} />
+						<span>{showCategories ? 'Sembunyikan Detail' : 'Detail Kategori'}</span>
+					</button>
+				{/if}
 			</article>
 		{/each}
 	</section>
 
 	<section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
-		<div class="lg:col-span-3 surface-card p-gutter-md flex flex-col gap-gutter-xs">
-			<h3 class="font-title text-title-md text-on-surface px-gutter-sm pt-gutter-xs pb-gutter-sm">
-				Kategori
-			</h3>
-			<a href="/anggaran" class="cat-row" class:bg-surface-container={!data.categoryFilter}>
-				<span>Semua</span><span class="tabular-nums">{items.length}</span>
-			</a>
-			{#each categories as category (category.categoryId)}
-				<a
-					href={`/anggaran?kategori=${category.categoryId}`}
-					class="cat-row"
-					class:bg-surface-container={data.categoryFilter === category.categoryId}
-				>
-					<span>{category.name}</span><span class="tabular-nums">{formatIdr(category.planned)}</span
-					>
+		{#if showCategories}
+			<div
+				id="panel-kategori"
+				class="lg:col-span-3 surface-card p-gutter-md flex flex-col gap-gutter-xs"
+			>
+				<h3 class="font-title text-title-md text-on-surface px-gutter-sm pt-gutter-xs pb-gutter-sm">
+					Kategori
+				</h3>
+				<a href="/anggaran" class="cat-row" class:bg-surface-container={!data.categoryFilter}>
+					<span>Semua</span><span class="tabular-nums">{items.length}</span>
 				</a>
-			{/each}
-		</div>
+				{#each categories as category (category.categoryId)}
+					<a
+						href={`/anggaran?kategori=${category.categoryId}`}
+						class="cat-row"
+						class:bg-surface-container={data.categoryFilter === category.categoryId}
+					>
+						<span>{category.name}</span><span class="tabular-nums"
+							>{formatIdr(category.planned)}</span
+						>
+					</a>
+				{/each}
+			</div>
+		{/if}
 
-		<div class="lg:col-span-9 surface-card">
+		<div
+			class="surface-card"
+			class:lg:col-span-9={showCategories}
+			class:lg:col-span-12={!showCategories}
+		>
 			<div
 				class="hidden md:grid grid-cols-12 gap-gutter-sm px-gutter-lg py-gutter-sm border-b border-outline-variant font-label text-label-md text-on-surface-variant"
 			>
