@@ -18,6 +18,10 @@
 		}, 0)
 	);
 	let dialog: HTMLDialogElement | undefined = $state();
+	let sourceDialog: HTMLDialogElement | undefined = $state();
+	let ownership = $state<'shared' | 'individual'>('shared');
+	const sources = $derived(data.sources ?? []);
+	const members = $derived(data.members ?? []);
 	const today = new Date();
 
 	const methodLabel: Record<string, string> = {
@@ -54,7 +58,7 @@
 		<p
 			class="rounded-md bg-success-container text-on-success-container font-body text-body-md px-gutter-md py-gutter-sm"
 		>
-			Pembayaran tersimpan.
+			{form.source ? 'Sumber dana tersimpan.' : 'Pembayaran tersimpan.'}
 		</p>
 	{/if}
 
@@ -77,6 +81,54 @@
 				{formatIdr(Math.max(s.committedTotal - s.paidTotal, 0))}
 			</p>
 		</article>
+	</section>
+
+	<section class="surface-card p-gutter-lg flex flex-col gap-gutter-md">
+		<div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+			<div>
+				<h3 class="font-headline text-headline-sm text-on-surface">Sumber Dana</h3>
+				<p class="font-body text-body-sm text-on-surface-variant">
+					Rekening atau kas yang dipakai membayar. Dipilih saat mencatat pembayaran.
+				</p>
+			</div>
+			<button type="button" class="btn-outline" onclick={() => sourceDialog?.showModal()}>
+				<Icon symbol="add" size={18} /><span>Tambah Sumber Dana</span>
+			</button>
+		</div>
+		{#if sources.length === 0}
+			<p class="font-body text-body-md text-on-surface-variant">
+				Belum ada sumber dana. Tambahkan dulu supaya bisa dipilih saat mencatat pembayaran.
+			</p>
+		{:else}
+			<ul class="flex flex-wrap gap-gutter-sm">
+				{#each sources as source (source.id)}
+					<li
+						class="flex items-center gap-gutter-sm rounded-md bg-surface-container-low px-gutter-md py-gutter-sm"
+					>
+						<Icon symbol="savings" size={18} />
+						<div>
+							<p class="font-title text-title-sm text-on-surface">{source.name}</p>
+							<p class="font-body text-body-sm text-on-surface-variant">
+								{source.ownershipType === 'individual'
+									? `Pribadi${source.ownerName ? ` • ${source.ownerName}` : ''}`
+									: 'Bersama'}
+							</p>
+						</div>
+						<form method="POST" action="?/archiveSource" use:enhance class="ml-auto">
+							<input type="hidden" name="id" value={source.id} />
+							<button
+								type="submit"
+								class="icon-btn"
+								aria-label={`Arsipkan ${source.name}`}
+								title="Arsipkan"
+							>
+								<Icon symbol="delete" size={18} />
+							</button>
+						</form>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 	</section>
 
 	<section class="surface-card overflow-hidden">
@@ -202,6 +254,59 @@
 		<div class="flex justify-end gap-gutter-sm">
 			<button type="button" class="btn-outline" onclick={() => dialog?.close()}>Batal</button>
 			<button type="submit" class="btn-primary">Simpan pembayaran</button>
+		</div>
+	</form>
+</dialog>
+
+<dialog bind:this={sourceDialog} class="dialog">
+	<form
+		method="POST"
+		action="?/addSource"
+		use:enhance={() =>
+			async ({ update }) => {
+				await update();
+				sourceDialog?.close();
+			}}
+		class="flex flex-col gap-gutter-md"
+	>
+		<h3 class="font-headline text-headline-sm text-on-surface">Tambah sumber dana</h3>
+		<div class="flex flex-col gap-gutter-md">
+			<div>
+				<label class="field-label" for="src-name">Nama sumber</label>
+				<input
+					class="field"
+					id="src-name"
+					name="name"
+					required
+					maxlength={80}
+					placeholder="Rekening BCA"
+				/>
+			</div>
+			<div>
+				<label class="field-label" for="src-ownership">Kepemilikan</label>
+				<select class="field" id="src-ownership" name="ownershipType" bind:value={ownership}>
+					<option value="shared">Bersama</option>
+					<option value="individual">Pribadi</option>
+				</select>
+			</div>
+			{#if ownership === 'individual'}
+				<div>
+					<label class="field-label" for="src-owner">Pemilik</label>
+					<select class="field" id="src-owner" name="ownerUserId">
+						{#each members as member (member.id)}
+							<option value={member.id}>{member.name ?? member.email}</option>
+						{/each}
+					</select>
+				</div>
+			{/if}
+			<div>
+				<label class="field-label" for="src-notes">Catatan</label>
+				<input class="field" id="src-notes" name="notes" maxlength={400} />
+			</div>
+		</div>
+		<div class="flex justify-end gap-gutter-sm">
+			<button type="button" class="btn-outline" onclick={() => sourceDialog?.close()}>Batal</button>
+			<button type="submit" class="btn-primary">Simpan sumber dana</button>
 		</div>
 	</form>
 </dialog>
