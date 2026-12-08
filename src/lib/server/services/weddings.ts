@@ -34,7 +34,7 @@ export function updateWeddingDetails(
 			actorUserId: ctx.userId,
 			action: 'wedding.updated',
 			entityType: 'wedding',
-			entityId: ctx.wedding.id,
+			entityId: ctx.weddingId,
 			summary: 'Memperbarui detail pernikahan.'
 		});
 	});
