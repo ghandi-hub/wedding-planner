@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import Icon from '$lib/components/Icon.svelte';
 	import { backdropClose } from '$lib/actions/backdrop-close';
+	import { closeOnOutsideClick } from '$lib/actions/close-on-outside-click';
 	import {
 		formatIdr,
 		formatShortDate,
@@ -192,7 +193,7 @@
 							<div
 								class="md:col-span-1 flex md:justify-end gap-1 max-md:row-start-1 max-md:col-start-2"
 							>
-								<details class="relative">
+								<details class="relative" use:closeOnOutsideClick>
 									<summary class="icon-btn" aria-label="Ubah item"
 										><Icon symbol="more_vert" size={18} /></summary
 									>
