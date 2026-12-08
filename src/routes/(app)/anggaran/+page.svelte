@@ -98,22 +98,24 @@
 
 	<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
 		{#each [{ label: 'Total Rencana', value: s.plannedTotal, sub: `${items.length} item` }, { label: 'Total Komitmen', value: s.committedTotal, sub: `${pct(s.committedTotal, s.plannedTotal)}% dari rencana` }, { label: 'Sudah Dibayar', value: s.paidTotal, sub: `${pct(s.paidTotal, s.plannedTotal)}% dari rencana` }, { label: 'Sisa Rencana', value: Math.max(s.plannedTotal - s.paidTotal, 0), sub: `${sources.length} sumber dana • dana siap ${formatIdr(totalBalance)}` }] as card (card.label)}
-			<article class="surface-card p-gutter-lg flex flex-col">
-				<p class="font-label text-label-md text-on-surface-variant">{card.label}</p>
+			<article class="surface-card p-gutter-lg">
+				<div class="flex items-start justify-between gap-gutter-sm">
+					<p class="font-label text-label-md text-on-surface-variant">{card.label}</p>
+					{#if card.label === 'Total Rencana'}
+						<button
+							type="button"
+							class="btn-outline"
+							aria-haspopup="dialog"
+							onclick={() => categoryListDialog?.showModal()}
+						>
+							<span>Detail Kategori</span>
+						</button>
+					{/if}
+				</div>
 				<p class="font-headline text-headline-sm text-on-surface tabular-nums mt-gutter-xs">
 					{formatIdr(card.value)}
 				</p>
 				<p class="font-body text-body-sm text-on-surface-variant mt-1">{card.sub}</p>
-				{#if card.label === 'Total Rencana'}
-					<button
-						type="button"
-						class="btn-outline mt-gutter-sm self-start"
-						aria-haspopup="dialog"
-						onclick={() => categoryListDialog?.showModal()}
-					>
-						<span>Detail Kategori</span>
-					</button>
-				{/if}
 			</article>
 		{/each}
 	</section>
@@ -354,7 +356,7 @@
 </dialog>
 
 <dialog bind:this={categoryListDialog} class="dialog">
-	<div class="flex flex-col gap-gutter-md">
+	<div class="p-gutter-lg flex flex-col gap-gutter-md">
 		<h3 class="font-headline text-headline-sm text-on-surface">Detail kategori</h3>
 		<p class="font-body text-body-sm text-on-surface-variant -mt-gutter-sm">
 			Rencana per kategori dari total {formatIdr(s.plannedTotal)}.
