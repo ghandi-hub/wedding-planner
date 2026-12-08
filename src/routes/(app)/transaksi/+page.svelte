@@ -112,6 +112,7 @@
 								{source.ownershipType === 'individual'
 									? `Pribadi${source.ownerName ? ` • ${source.ownerName}` : ''}`
 									: 'Bersama'}
+								• Saldo {formatIdr(source.balance ?? 0)}
 							</p>
 						</div>
 						<form method="POST" action="?/archiveSource" use:enhance class="ml-auto">
@@ -280,6 +281,16 @@
 					required
 					maxlength={80}
 					placeholder="Rekening BCA"
+				/>
+			</div>
+			<div>
+				<label class="field-label" for="src-opening">Saldo awal (Rp)</label>
+				<input
+					class="field tabular-nums"
+					id="src-opening"
+					name="openingBalanceAmount"
+					inputmode="numeric"
+					placeholder="0"
 				/>
 			</div>
 			<div>

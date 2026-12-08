@@ -193,6 +193,7 @@ export const fundingSources = sqliteTable(
 			.notNull()
 			.default('shared'),
 		ownerUserId: text('owner_user_id').references(() => users.id, { onDelete: 'restrict' }),
+		openingBalanceAmount: integer('opening_balance_amount').notNull().default(0),
 		notes: text('notes'),
 		isArchived: integer('is_archived', { mode: 'boolean' }).notNull().default(false),
 		...auditColumns

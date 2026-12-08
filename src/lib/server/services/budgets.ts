@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, sql } from 'drizzle-orm';
 import type { Db } from '$lib/server/db/client';
 import {
 	budgetCategories,
@@ -341,11 +341,31 @@ export async function categoryBreakdown(db: Db, weddingId: string) {
 }
 
 export async function listFundingSources(db: Db, weddingId: string) {
-	return db
-		.select()
+	const rows = await db
+		.select({
+			id: fundingSources.id,
+			name: fundingSources.name,
+			ownershipType: fundingSources.ownershipType,
+			ownerUserId: fundingSources.ownerUserId,
+			openingBalanceAmount: fundingSources.openingBalanceAmount,
+			notes: fundingSources.notes
+		})
 		.from(fundingSources)
 		.where(and(eq(fundingSources.weddingId, weddingId), eq(fundingSources.isArchived, false)))
 		.orderBy(asc(fundingSources.name));
+	const paidRows = await db
+		.select({
+			fundingSourceId: payments.fundingSourceId,
+			paid: sql<number>`coalesce(sum(${payments.amount}), 0)`
+		})
+		.from(payments)
+		.where(and(eq(payments.weddingId, weddingId), isNotNull(payments.fundingSourceId)))
+		.groupBy(payments.fundingSourceId);
+	const paidBySource = new Map(paidRows.map((row) => [row.fundingSourceId, Number(row.paid)]));
+	return rows.map((row) => {
+		const paid = paidBySource.get(row.id) ?? 0;
+		return { ...row, paidTotal: paid, balance: row.openingBalanceAmount - paid };
+	});
 }
 
 /** Returns the funding source when it belongs to the wedding, otherwise null. */
@@ -362,11 +382,19 @@ export interface FundingSourceInput {
 	name: string;
 	ownershipType: 'shared' | 'individual';
 	ownerUserId?: string;
+	openingBalanceAmount?: number;
 	notes?: string;
+}
+
+function assertFundingBalance(input: FundingSourceInput): void {
+	const amount = input.openingBalanceAmount ?? 0;
+	if (!Number.isInteger(amount) || amount < 0 || amount > 1_000_000_000_000)
+		throw new Error('INVALID_AMOUNT');
 }
 
 /** An individual funding source may only be owned by an active member of this wedding. */
 function assertFundingOwner(db: Db, weddingId: string, input: FundingSourceInput): void {
+	assertFundingBalance(input);
 	if (input.ownershipType !== 'individual') return;
 	if (
 		!input.ownerUserId ||
@@ -403,6 +431,7 @@ export async function createFundingSource(
 				name: input.name,
 				ownershipType: input.ownershipType,
 				ownerUserId: input.ownershipType === 'individual' ? input.ownerUserId : null,
+				openingBalanceAmount: input.openingBalanceAmount ?? 0,
 				notes: input.notes ?? null
 			})
 			.run();

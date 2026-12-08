@@ -92,11 +92,14 @@ export const actions: Actions = {
 		const ownershipType = ownership === 'individual' ? 'individual' : ('shared' as const);
 		const ownerUserId = String(form.get('ownerUserId') ?? '').trim() || undefined;
 		const notes = String(form.get('notes') ?? '').trim() || undefined;
+		const openingRaw = String(form.get('openingBalanceAmount') ?? '').trim();
+		const openingBalanceAmount = openingRaw ? parseIdr(openingRaw) : 0;
+		if (openingBalanceAmount === null) return fail(400, { error: 'Saldo awal tidak valid.' });
 		try {
 			createFundingSource(
 				getDb(),
 				{ weddingId: locals.wedding.id, userId: locals.user.id },
-				{ name, ownershipType, ownerUserId, notes }
+				{ name, ownershipType, ownerUserId, openingBalanceAmount, notes }
 			);
 		} catch (error) {
 			return fail(400, { error: messageFor(error) });

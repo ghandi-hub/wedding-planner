@@ -13,7 +13,7 @@ describe('SQLite migrations', () => {
 					.get()
 			).toEqual({ name: 'weddings' });
 			expect(sqlite.prepare('SELECT count(*) AS n FROM __drizzle_migrations').get()).toEqual({
-				n: 1
+				n: 2
 			});
 		} finally {
 			sqlite.close();

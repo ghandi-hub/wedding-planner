@@ -1,0 +1,1 @@
+ALTER TABLE `funding_sources` ADD `opening_balance_amount` integer DEFAULT 0 NOT NULL;
