@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Icon from '$lib/components/Icon.svelte';
-	import { formatShortDate } from '$lib/format';
+	import { formatIdr, formatShortDate, urlOrNull } from '$lib/format';
 
 	let { data, form }: { data: any; form: any } = $props();
 
@@ -134,6 +134,23 @@
 										: 'Tanpa tenggat'}
 									{task.assigneeName ? ` • ${task.assigneeName}` : ' • Berdua'}
 								</p>
+								{#if task.description}
+									{@const href = urlOrNull(task.description)}
+									{#if href}
+										<a
+											{href}
+											target="_blank"
+											rel="noopener noreferrer"
+											class="font-body text-body-sm text-primary underline decoration-outline-variant underline-offset-2 break-all hover:decoration-primary"
+										>
+											{href}
+										</a>
+									{:else}
+										<p class="font-body text-body-sm text-on-surface-variant">
+											{task.description}
+										</p>
+									{/if}
+								{/if}
 							</div>
 							<span class={`pill shrink-0 ${statusClass[task.status] ?? statusClass.todo}`}
 								>{statusLabel[task.status]}</span

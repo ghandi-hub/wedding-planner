@@ -112,3 +112,15 @@ export function daysUntil(date: Date | number, now: Date = new Date()): number {
 	const startOfNow = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
 	return Math.round((startOfTarget - startOfNow) / 86_400_000);
 }
+
+/** Returns the text as a normalized absolute http(s) URL, or null when it is not one. */
+export function urlOrNull(text: string | null | undefined): string | null {
+	const trimmed = (text ?? '').trim();
+	if (!/^https?:\/\//i.test(trimmed)) return null;
+	try {
+		const url = new URL(trimmed);
+		return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+	} catch {
+		return null;
+	}
+}

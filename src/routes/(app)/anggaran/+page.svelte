@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Icon from '$lib/components/Icon.svelte';
-	import { formatIdr, formatShortDate, toDateInputValue } from '$lib/format';
+	import { formatIdr, formatShortDate, toDateInputValue, urlOrNull } from '$lib/format';
 
 	let { data, form }: { data: any; form: any } = $props();
 
@@ -132,6 +132,23 @@
 										? ` • ${formatShortDate(new Date(item.dueDate))}`
 										: ''}
 								</p>
+								{#if item.description}
+									{@const href = urlOrNull(item.description)}
+									{#if href}
+										<a
+											{href}
+											target="_blank"
+											rel="noopener noreferrer"
+											class="font-body text-body-sm text-primary underline decoration-outline-variant underline-offset-2 break-all hover:decoration-primary"
+										>
+											{href}
+										</a>
+									{:else}
+										<p class="font-body text-body-sm text-on-surface-variant">
+											{item.description}
+										</p>
+									{/if}
+								{/if}
 							</div>
 							<div class="md:col-span-2 md:text-right font-body text-body-md tabular-nums">
 								{formatIdr(item.plannedAmount)}
