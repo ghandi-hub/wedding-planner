@@ -3,7 +3,7 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import { backdropClose } from '$lib/actions/backdrop-close';
-	import { formatShortDate, shortUrlLabel, urlOrNull } from '$lib/format';
+	import { formatShortDate, shortUrlLabel, toDateInputValue, urlOrNull } from '$lib/format';
 
 	let { data, form }: { data: any; form: any } = $props();
 
@@ -79,8 +79,32 @@
 	let taskDialog: HTMLDialogElement | undefined = $state();
 	let categoryDialog: HTMLDialogElement | undefined = $state();
 	let activeCategory = $state('');
+	let editingId = $state('');
+	let taskTitle = $state('');
+	let taskDueDate = $state('');
+	let taskPriority = $state('medium');
+	let taskAssignee = $state('');
+	let taskDescription = $state('');
+
+	// One dialog serves both create and edit; the form action switches on editingId.
 	const openTask = (id: string) => {
+		editingId = '';
+		taskTitle = '';
+		taskDueDate = '';
+		taskPriority = 'medium';
+		taskAssignee = '';
+		taskDescription = '';
 		activeCategory = id;
+		taskDialog?.showModal();
+	};
+	const editTask = (task: any) => {
+		editingId = task.id;
+		taskTitle = task.title;
+		activeCategory = task.categoryId;
+		taskDueDate = task.dueDate ? toDateInputValue(task.dueDate) : '';
+		taskPriority = task.priority;
+		taskAssignee = task.assigneeUserId ?? '';
+		taskDescription = task.description ?? '';
 		taskDialog?.showModal();
 	};
 </script>
@@ -250,6 +274,14 @@
 							<span class={`pill shrink-0 ${statusClass[task.status] ?? statusClass.todo}`}
 								>{statusLabel[task.status]}</span
 							>
+							<button
+								type="button"
+								class="icon-btn"
+								aria-label={`Ubah tugas ${task.title}`}
+								onclick={() => editTask(task)}
+							>
+								<Icon symbol="edit" size={18} />
+							</button>
 							<form method="POST" action="?/remove" use:enhance>
 								<input type="hidden" name="id" value={task.id} />
 								<button
@@ -353,10 +385,11 @@
 	aria-modal="true"
 	aria-labelledby="task-dialog-title"
 >
-	<form method="POST" action="?/addTask" use:enhance>
+	<form method="POST" action={editingId ? '?/updateTask' : '?/addTask'} use:enhance>
+		{#if editingId}<input type="hidden" name="id" value={editingId} />{/if}
 		<div class="dialog-header">
 			<h3 id="task-dialog-title" class="font-headline text-headline-sm text-on-surface">
-				Tugas baru
+				{editingId ? 'Ubah tugas' : 'Tugas baru'}
 			</h3>
 			<button
 				type="button"
@@ -380,6 +413,7 @@
 						required
 						aria-required="true"
 						maxlength={160}
+						bind:value={taskTitle}
 					/>
 				</div>
 				<div>
@@ -401,11 +435,11 @@
 				</div>
 				<div>
 					<label class="field-label" for="t-due">Tenggat</label>
-					<input class="field" id="t-due" name="dueDate" type="date" />
+					<input class="field" id="t-due" name="dueDate" type="date" bind:value={taskDueDate} />
 				</div>
 				<div>
 					<label class="field-label" for="t-priority">Prioritas</label>
-					<select class="field" id="t-priority" name="priority">
+					<select class="field" id="t-priority" name="priority" bind:value={taskPriority}>
 						<option value="medium">Sedang</option>
 						<option value="high">Tinggi</option>
 						<option value="low">Rendah</option>
@@ -413,7 +447,7 @@
 				</div>
 				<div>
 					<label class="field-label" for="t-assignee">Dikerjakan oleh</label>
-					<select class="field" id="t-assignee" name="assigneeUserId">
+					<select class="field" id="t-assignee" name="assigneeUserId" bind:value={taskAssignee}>
 						<option value="">Berdua</option>
 						{#each data.members ?? [] as member (member.id)}
 							<option value={member.id}>{member.displayName}</option>
@@ -422,13 +456,21 @@
 				</div>
 				<div class="sm:col-span-2">
 					<label class="field-label" for="t-desc">Catatan</label>
-					<input class="field" id="t-desc" name="description" maxlength={400} />
+					<input
+						class="field"
+						id="t-desc"
+						name="description"
+						maxlength={400}
+						bind:value={taskDescription}
+					/>
 				</div>
 			</div>
 		</div>
 		<div class="dialog-footer">
 			<button type="button" class="btn-outline" onclick={() => taskDialog?.close()}>Batal</button>
-			<button type="submit" class="btn-primary">Simpan tugas</button>
+			<button type="submit" class="btn-primary">
+				{editingId ? 'Simpan perubahan' : 'Simpan tugas'}
+			</button>
 		</div>
 	</form>
 </dialog>

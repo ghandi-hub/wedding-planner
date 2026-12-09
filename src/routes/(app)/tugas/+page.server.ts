@@ -7,8 +7,10 @@ import {
 	createChecklistCategory,
 	createTask,
 	deleteTask,
+	getTask,
 	listChecklist,
-	toggleTask
+	toggleTask,
+	updateTask
 } from '$lib/server/services/checklists';
 import { parseDateInput } from '$lib/format';
 
@@ -70,6 +72,35 @@ export const actions: Actions = {
 						: undefined
 				}
 			);
+		} catch (error) {
+			return fail(400, { error: messageFor(error) });
+		}
+		return { ok: true };
+	},
+
+	updateTask: async ({ request, locals }) => {
+		if (!locals.wedding || !locals.user) return fail(401, { error: 'Sesi tidak valid.' });
+		const form = await request.formData();
+		const id = String(form.get('id') ?? '');
+		const title = String(form.get('title') ?? '').trim();
+		if (!id) return fail(400, { error: 'Tugas tidak ditemukan.' });
+		if (!title) return fail(400, { error: 'Judul tugas wajib diisi.' });
+		const db = getDb();
+		const existing = await getTask(db, locals.wedding.id, id);
+		if (!existing) return fail(404, { error: 'Tugas tidak ditemukan.' });
+		const priority = String(form.get('priority') ?? 'medium');
+		try {
+			updateTask(db, { weddingId: locals.wedding.id, userId: locals.user.id }, id, {
+				categoryId: String(form.get('categoryId') ?? ''),
+				title,
+				description: String(form.get('description') ?? '').trim() || undefined,
+				dueDate: parseDateInput(String(form.get('dueDate') ?? '')),
+				priority: priority === 'high' || priority === 'low' ? priority : 'medium',
+				// Status stays as it is; it changes through the toggle, not this form.
+				status: existing.status as 'todo' | 'in_progress' | 'done' | 'cancelled',
+				assigneeType: form.get('assigneeUserId') ? 'user' : 'both',
+				assigneeUserId: form.get('assigneeUserId') ? String(form.get('assigneeUserId')) : undefined
+			});
 		} catch (error) {
 			return fail(400, { error: messageFor(error) });
 		}
