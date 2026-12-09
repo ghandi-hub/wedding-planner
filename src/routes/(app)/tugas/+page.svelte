@@ -35,6 +35,7 @@
 	// Filters run on data already loaded for the page: no extra endpoint needed.
 	let statusFilter = $state('all');
 	let assigneeFilter = $state('all');
+	let categoryFilter = $state('all');
 	let search = $state('');
 	const currentUserId = $derived(data.user?.id ?? '');
 	const memberIds = $derived(new Set((data.members ?? []).map((m: any) => m.id)));
@@ -66,6 +67,7 @@
 
 	const filteredCategories = $derived(
 		categories
+			.filter((category: any) => categoryFilter === 'all' || category.id === categoryFilter)
 			.map((category: any) => ({
 				...category,
 				tasks: category.tasks.filter(matchesFilters)
@@ -73,7 +75,10 @@
 			.filter((category: any) => category.tasks.length > 0)
 	);
 	const filtersActive = $derived(
-		statusFilter !== 'all' || assigneeFilter !== 'all' || search.trim() !== ''
+		statusFilter !== 'all' ||
+			assigneeFilter !== 'all' ||
+			categoryFilter !== 'all' ||
+			search.trim() !== ''
 	);
 
 	let taskDialog: HTMLDialogElement | undefined = $state();
@@ -158,6 +163,15 @@
 			class="surface-card p-gutter-md flex flex-wrap items-end gap-gutter-sm"
 		>
 			<div class="w-40">
+				<label class="field-label" for="task-category-filter">Kategori</label>
+				<select class="field" id="task-category-filter" bind:value={categoryFilter}>
+					<option value="all">Semua</option>
+					{#each categories as category (category.id)}
+						<option value={category.id}>{category.name}</option>
+					{/each}
+				</select>
+			</div>
+			<div class="w-40">
 				<label class="field-label" for="task-status-filter">Status</label>
 				<select class="field" id="task-status-filter" bind:value={statusFilter}>
 					<option value="all">Semua</option>
@@ -192,6 +206,7 @@
 					onclick={() => {
 						statusFilter = 'all';
 						assigneeFilter = 'all';
+						categoryFilter = 'all';
 						search = '';
 					}}
 				>
@@ -323,6 +338,7 @@
 						onaction={() => {
 							statusFilter = 'all';
 							assigneeFilter = 'all';
+							categoryFilter = 'all';
 							search = '';
 						}}
 					/>
