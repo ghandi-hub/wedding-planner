@@ -97,6 +97,8 @@
 	--text-body-sm: 12px;
 	--text-body-sm--line-height: 16px;
 	--text-body-sm--letter-spacing: 0.1px;
+	--text-body-xs: 11px;
+	--text-body-xs--line-height: 14px;
 	--text-label-lg: 14px;
 	--text-label-lg--line-height: 20px;
 	--text-label-lg--letter-spacing: 0.1px;
@@ -167,6 +169,7 @@
 @layer components {
 	.material-symbols-outlined {
 		display: inline-block;
+		flex: 0 0 auto;
 		font-family: 'Material Symbols Outlined';
 		font-weight: normal;
 		font-style: normal;
@@ -195,6 +198,7 @@
 	.nav-link {
 		display: flex;
 		align-items: center;
+		min-height: 44px;
 		gap: var(--spacing-gutter-sm);
 		padding: var(--spacing-gutter-sm) var(--spacing-gutter-md);
 		border-radius: var(--radius-DEFAULT);
@@ -219,8 +223,9 @@
 		background: var(--color-primary);
 		color: var(--color-on-primary);
 		font-weight: 600;
+		/* Ring follows the pill radius; an inset left bar bled past the curve. */
 		box-shadow:
-			inset 3px 0 0 var(--color-champagne),
+			inset 0 0 0 2px color-mix(in srgb, var(--color-champagne) 45%, transparent),
 			0 1px 2px rgb(52 54 49 / 0.18);
 	}
 
@@ -245,6 +250,7 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
+		min-height: 44px;
 		gap: var(--spacing-gutter-sm);
 		padding: var(--spacing-gutter-sm) var(--spacing-gutter-md);
 		border-radius: var(--radius-DEFAULT);
@@ -271,6 +277,7 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
+		min-height: 44px;
 		gap: var(--spacing-gutter-sm);
 		padding: var(--spacing-gutter-sm) var(--spacing-gutter-md);
 		border-radius: var(--radius-DEFAULT);
@@ -293,6 +300,7 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
+		min-height: 44px;
 		gap: var(--spacing-gutter-sm);
 		padding: var(--spacing-gutter-sm) var(--spacing-gutter-md);
 		border-radius: var(--radius-DEFAULT);
@@ -380,7 +388,9 @@
 		inset: 0;
 		margin: auto;
 		max-height: 85dvh;
-		display: flex;
+		/* A closed <dialog> stays display:none: an author display:flex here would
+		   override the UA rule and leave invisible-ish panels blocking the page. */
+		display: none;
 		flex-direction: column;
 		overflow: hidden;
 		border: none;
@@ -390,6 +400,10 @@
 		color: var(--color-on-surface);
 		box-shadow: 0 24px 64px rgb(0 0 0 / 0.25);
 		width: min(640px, calc(100vw - 32px));
+	}
+
+	.dialog[open] {
+		display: flex;
 	}
 
 	.dialog::backdrop {
@@ -514,6 +528,7 @@
 	.cat-row {
 		display: flex;
 		align-items: center;
+		min-height: 44px;
 		justify-content: space-between;
 		gap: var(--spacing-gutter-sm);
 		padding: var(--spacing-gutter-sm) var(--spacing-gutter-sm);

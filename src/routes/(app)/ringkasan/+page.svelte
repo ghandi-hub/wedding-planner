@@ -211,10 +211,10 @@
 				<p class="font-headline text-headline-md text-primary tabular-nums whitespace-nowrap">
 					{formatIdr(data.totalSourceBalance ?? 0)}
 				</p>
-				<p
-					class="font-body text-body-sm text-on-surface-variant mt-gutter-xs tabular-nums whitespace-nowrap"
-				>
-					Saldo sumber dana • Sisa rencana {formatIdr(remaining)}
+				<p class="font-body text-body-sm text-on-surface-variant mt-gutter-xs tabular-nums">
+					Saldo sumber dana • Sisa rencana <span class="whitespace-nowrap"
+						>{formatIdr(remaining)}</span
+					>
 				</p>
 			</div>
 		</article>
@@ -232,7 +232,9 @@
 						Perbandingan rencana dan realisasi pengeluaran utama
 					</p>
 				</div>
-				<a href="/anggaran" class="font-label text-label-md text-primary hover:underline"
+				<a
+					href="/anggaran"
+					class="inline-flex items-center min-h-11 font-label text-label-md text-primary hover:underline"
 					>Lihat Semua</a
 				>
 			</div>
@@ -309,7 +311,9 @@
 			<div class="surface-card p-gutter-lg flex flex-col gap-gutter-md">
 				<div class="flex items-center justify-between">
 					<h3 class="font-headline text-headline-sm text-on-surface">Tugas Terdekat</h3>
-					<a href="/tugas" class="font-label text-label-md text-primary hover:underline"
+					<a
+						href="/tugas"
+						class="inline-flex items-center min-h-11 font-label text-label-md text-primary hover:underline"
 						>Kelola Tugas</a
 					>
 				</div>

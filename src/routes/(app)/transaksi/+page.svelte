@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { onMount } from 'svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import CurrencyInput from '$lib/components/CurrencyInput.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
@@ -43,6 +44,18 @@
 	const members = $derived(data.members ?? []);
 	const today = new Date();
 	const hasBudgetItems = $derived(items.length > 0);
+
+	// Budget rows deep-link here with ?item=<id>#catat; open the form with that item preselected.
+	onMount(() => {
+		const url = new URL(window.location.href);
+		if (url.hash !== '#catat') return;
+		dialog?.showModal();
+		const itemId = url.searchParams.get('item');
+		const select = document.getElementById('pay-item') as HTMLSelectElement | null;
+		if (itemId && select && [...select.options].some((option) => option.value === itemId)) {
+			select.value = itemId;
+		}
+	});
 
 	const methodLabel: Record<string, string> = {
 		transfer: 'Transfer',
