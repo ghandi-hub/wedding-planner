@@ -31,6 +31,13 @@
 		done: 'bg-success-container text-on-success-container',
 		cancelled: 'bg-error-container text-on-error-container'
 	};
+	const priorityClass: Record<string, string> = {
+		low: 'bg-surface-container text-on-surface-variant',
+		medium: 'bg-warning-container text-on-warning-container',
+		high: 'bg-error-container text-on-error-container'
+	};
+	const categoryProgress = (category: any) =>
+		category.tasks.length > 0 ? Math.round((doneCount(category) / category.tasks.length) * 100) : 0;
 
 	// Filters run on data already loaded for the page: no extra endpoint needed.
 	let statusFilter = $state('all');
@@ -81,8 +88,15 @@
 			search.trim() !== ''
 	);
 
+	// Category folds and note expanders are pure view state.
+	let collapsed = $state<Record<string, boolean>>({});
+	let expandedNotes = $state<Record<string, boolean>>({});
+	const isCollapsed = (categoryId: string) => !filtersActive && !!collapsed[categoryId];
+
 	let taskDialog: HTMLDialogElement | undefined = $state();
 	let categoryDialog: HTMLDialogElement | undefined = $state();
+	let sheetDialog: HTMLDialogElement | undefined = $state();
+	let sheetTask = $state<any>(null);
 	let activeCategory = $state('');
 	let editingId = $state('');
 	let taskTitle = $state('');
@@ -103,6 +117,7 @@
 		taskDialog?.showModal();
 	};
 	const editTask = (task: any) => {
+		sheetDialog?.close();
 		editingId = task.id;
 		taskTitle = task.title;
 		activeCategory = task.categoryId;
@@ -112,6 +127,10 @@
 		taskDescription = task.description ?? '';
 		taskDialog?.showModal();
 	};
+	const openSheet = (task: any) => {
+		sheetTask = task;
+		sheetDialog?.showModal();
+	};
 </script>
 
 <div class="flex flex-col gap-gutter-lg">
@@ -119,7 +138,7 @@
 		<div>
 			<h1 class="font-headline text-headline-md text-on-surface">Daftar Tugas</h1>
 			<p class="font-body text-body-md text-on-surface-variant mt-gutter-xs tabular-nums">
-				{done} dari {total} tugas selesai ({progress}%)
+				{done} dari {total} tugas selesai
 			</p>
 		</div>
 		<div class="flex flex-wrap gap-gutter-sm">
@@ -148,14 +167,26 @@
 		</p>
 	{/if}
 
-	<div class="surface-card p-gutter-md flex items-center gap-gutter-md">
-		<div class="w-full h-2 rounded-full bg-surface-container-high overflow-hidden">
+	<section
+		class="surface-card p-gutter-lg flex flex-col gap-gutter-sm"
+		aria-label="Progres persiapan"
+	>
+		<div class="flex items-start justify-between gap-gutter-md">
+			<div>
+				<p class="font-body text-body-sm text-on-surface-variant">Progres persiapan</p>
+				<p class="font-headline text-headline-sm text-on-surface tabular-nums">
+					{done} dari {total} tugas selesai
+				</p>
+			</div>
+			<span
+				class="pill bg-surface-container text-primary tabular-nums"
+				aria-label={`${progress} persen selesai`}>{progress}%</span
+			>
+		</div>
+		<div class="w-full h-2.5 rounded-full bg-surface-container-high overflow-hidden">
 			<div class="bg-primary h-full transition-all" style={`width:${progress}%`}></div>
 		</div>
-		<span class="font-label text-label-md text-on-surface-variant shrink-0 tabular-nums"
-			>{progress}%</span
-		>
-	</div>
+	</section>
 
 	{#if total > 0}
 		<section
@@ -218,98 +249,156 @@
 
 	<section class="grid grid-cols-1 xl:grid-cols-2 gap-gutter-lg items-start">
 		{#each filteredCategories as category (category.id)}
+			{@const folded = isCollapsed(category.id)}
 			<article class="surface-card overflow-hidden">
-				<header
-					class="flex items-center justify-between gap-gutter-sm px-gutter-lg py-gutter-md border-b border-outline-variant"
-				>
-					<div>
-						<h2 class="font-title text-title-md text-on-surface">{category.name}</h2>
-						<p class="font-body text-body-sm text-on-surface-variant tabular-nums">
-							{doneCount(category)}/{category.tasks.length} selesai
-						</p>
-					</div>
+				<header class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm">
 					<button
 						type="button"
-						class="icon-btn"
+						class="flex-1 min-w-0 text-left flex items-center gap-gutter-sm py-1"
+						aria-expanded={!folded}
+						aria-controls={`cat-${category.id}`}
+						onclick={() => (collapsed[category.id] = !collapsed[category.id])}
+					>
+						<span
+							class={`shrink-0 inline-flex text-on-surface-variant transition-transform ${
+								folded ? '-rotate-90' : ''
+							}`}
+						>
+							<Icon symbol="expand_more" size={20} />
+						</span>
+						<span class="min-w-0 flex-1">
+							<span class="flex items-center gap-gutter-sm">
+								<h2 class="font-title text-title-md text-on-surface truncate">{category.name}</h2>
+								<span
+									class="font-label text-label-sm text-on-surface-variant shrink-0 tabular-nums"
+								>
+									{doneCount(category)}/{category.tasks.length}
+								</span>
+							</span>
+							<span
+								class="block w-full max-w-36 h-1.5 rounded-full bg-surface-container mt-1.5 overflow-hidden"
+							>
+								<span
+									class="block h-full bg-primary rounded-full transition-all"
+									style={`width:${categoryProgress(category)}%`}
+								></span>
+							</span>
+						</span>
+					</button>
+					<button
+						type="button"
+						class="icon-btn shrink-0"
 						aria-label={`Tambah tugas di ${category.name}`}
 						onclick={() => openTask(category.id)}
 					>
 						<Icon symbol="add" size={20} />
 					</button>
 				</header>
-				<ul class="divide-y divide-outline-variant">
-					{#each category.tasks as task (task.id)}
-						<li
-							class="px-gutter-md py-gutter-sm flex items-start gap-gutter-sm hover:bg-surface-container-low transition-colors"
-						>
-							<form method="POST" action="?/toggle" use:enhance class="pt-0.5">
-								<input type="hidden" name="id" value={task.id} />
-								<button
-									type="submit"
-									class="icon-btn"
-									aria-label={task.status === 'done' ? 'Tandai belum selesai' : 'Tandai selesai'}
-								>
-									<Icon
-										symbol={task.status === 'done' ? 'check_circle' : 'radio_button_unchecked'}
-										size={20}
-									/>
-								</button>
-							</form>
-							<div class="min-w-0 flex-1">
-								<p
-									class="font-body text-body-md text-on-surface"
-									class:line-through={task.status === 'done'}
-								>
-									{task.title}
-								</p>
-								<p class="font-body text-body-sm text-on-surface-variant">
-									{priorityLabel[task.priority]} • {task.dueDate
-										? formatShortDate(new Date(task.dueDate))
-										: 'Tanpa tenggat'}
-									{task.assigneeName ? ` • ${task.assigneeName}` : ' • Berdua'}
-								</p>
-								{#if task.description}
-									{@const href = urlOrNull(task.description)}
+
+				{#if !folded}
+					<ul
+						id={`cat-${category.id}`}
+						class="divide-y divide-outline-variant border-t border-outline-variant"
+					>
+						{#each category.tasks as task (task.id)}
+							{@const href = task.description ? urlOrNull(task.description) : null}
+							<li
+								class="px-gutter-sm py-gutter-sm flex items-start gap-gutter-xs transition-colors"
+								class:bg-surface-container-low={task.status === 'done'}
+							>
+								<form method="POST" action="?/toggle" use:enhance class="shrink-0">
+									<input type="hidden" name="id" value={task.id} />
+									<button
+										type="submit"
+										class="icon-btn"
+										aria-label={task.status === 'done' ? 'Tandai belum selesai' : 'Tandai selesai'}
+									>
+										<span
+											class={`w-5 h-5 rounded-full flex items-center justify-center border-2 ${
+												task.status === 'done'
+													? 'bg-primary border-primary text-on-primary'
+													: 'border-outline'
+											}`}
+										>
+											{#if task.status === 'done'}
+												<Icon symbol="check" size={14} />
+											{/if}
+										</span>
+									</button>
+								</form>
+
+								<div class="min-w-0 flex-1 pt-0.5">
+									<p
+										class="font-body text-body-md font-medium leading-snug"
+										class:line-through={task.status === 'done'}
+										class:text-on-surface-variant={task.status === 'done'}
+									>
+										{task.title}
+									</p>
+
+									<div class="mt-2 flex flex-wrap items-center gap-1.5">
+										<span class={`pill ${priorityClass[task.priority] ?? priorityClass.medium}`}>
+											{priorityLabel[task.priority] ?? 'Sedang'}
+										</span>
+										{#if task.status !== 'todo'}
+											<span class={`pill ${statusClass[task.status] ?? statusClass.todo}`}>
+												{statusLabel[task.status]}
+											</span>
+										{/if}
+										<span
+											class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-md text-label-sm bg-surface-container-low text-on-surface"
+										>
+											<Icon symbol="event" size={13} />
+											{task.dueDate ? formatShortDate(new Date(task.dueDate)) : 'Tanpa tenggat'}
+										</span>
+										<span
+											class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-md text-label-sm bg-surface-container-low text-on-surface-variant"
+										>
+											<Icon symbol="person" size={13} />
+											{task.assigneeName ?? 'Berdua'}
+										</span>
+									</div>
+
 									{#if href}
 										<a
 											{href}
 											target="_blank"
 											rel="noopener noreferrer"
-											class="font-body text-body-sm text-blue-700 underline decoration-blue-700/40 underline-offset-2 hover:text-blue-900"
+											class="mt-2 inline-block font-body text-body-sm text-blue-700 underline decoration-blue-700/40 underline-offset-2 hover:text-blue-900"
 										>
 											{shortUrlLabel(href)}
 										</a>
-									{:else}
-										<p class="font-body text-body-sm text-on-surface-variant">
-											{task.description}
-										</p>
+									{:else if task.description}
+										<button
+											type="button"
+											class="mt-2 w-full text-left"
+											aria-expanded={!!expandedNotes[task.id]}
+											onclick={() => (expandedNotes[task.id] = !expandedNotes[task.id])}
+										>
+											<span
+												class={`block font-body text-body-sm text-on-surface-variant leading-relaxed ${
+													expandedNotes[task.id] ? '' : 'note-clamp'
+												}`}>{task.description}</span
+											>
+											<span class="font-label text-label-sm text-primary">
+												{expandedNotes[task.id] ? 'Sembunyikan catatan' : 'Lihat catatan'}
+											</span>
+										</button>
 									{/if}
-								{/if}
-							</div>
-							<span class={`pill shrink-0 ${statusClass[task.status] ?? statusClass.todo}`}
-								>{statusLabel[task.status]}</span
-							>
-							<button
-								type="button"
-								class="icon-btn"
-								aria-label={`Ubah tugas ${task.title}`}
-								onclick={() => editTask(task)}
-							>
-								<Icon symbol="edit" size={18} />
-							</button>
-							<form method="POST" action="?/remove" use:enhance>
-								<input type="hidden" name="id" value={task.id} />
+								</div>
+
 								<button
-									type="submit"
-									class="icon-btn icon-btn-danger"
-									aria-label={`Hapus tugas ${task.title}`}
+									type="button"
+									class="icon-btn shrink-0"
+									aria-label={`Opsi tugas ${task.title}`}
+									onclick={() => openSheet(task)}
 								>
-									<Icon symbol="delete" size={18} />
+									<Icon symbol="more_vert" size={20} />
 								</button>
-							</form>
-						</li>
-					{/each}
-				</ul>
+							</li>
+						{/each}
+					</ul>
+				{/if}
 			</article>
 		{:else}
 			<div class="surface-card xl:col-span-2">
@@ -347,6 +436,48 @@
 		{/each}
 	</section>
 </div>
+
+<dialog
+	bind:this={sheetDialog}
+	class="dialog"
+	use:backdropClose
+	aria-modal="true"
+	aria-labelledby="task-sheet-title"
+>
+	<div class="dialog-header">
+		<h3 id="task-sheet-title" class="font-title text-title-md text-on-surface truncate">
+			{sheetTask?.title ?? 'Opsi tugas'}
+		</h3>
+		<button
+			type="button"
+			class="icon-btn dialog-close"
+			aria-label="Tutup"
+			onclick={() => sheetDialog?.close()}
+		>
+			<Icon symbol="close" size={20} />
+		</button>
+	</div>
+	<div class="dialog-body flex flex-col gap-gutter-sm">
+		<button type="button" class="btn-outline justify-start" onclick={() => editTask(sheetTask)}>
+			<Icon symbol="edit" size={18} /><span>Edit tugas</span>
+		</button>
+		{#if sheetTask}
+			<form method="POST" action="?/remove" use:enhance={() => () => sheetDialog?.close()}>
+				<input type="hidden" name="id" value={sheetTask.id} />
+				<button
+					type="submit"
+					class="btn-outline justify-start w-full"
+					style="color: var(--color-error)"
+				>
+					<Icon symbol="delete" size={18} /><span>Hapus tugas</span>
+				</button>
+			</form>
+		{/if}
+	</div>
+	<div class="dialog-footer">
+		<button type="button" class="btn-outline" onclick={() => sheetDialog?.close()}>Batal</button>
+	</div>
+</dialog>
 
 <dialog
 	bind:this={categoryDialog}
@@ -490,3 +621,13 @@
 		</div>
 	</form>
 </dialog>
+
+<style>
+	.note-clamp {
+		display: -webkit-box;
+		-webkit-line-clamp: 1;
+		line-clamp: 1;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+</style>
