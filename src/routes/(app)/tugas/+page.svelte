@@ -160,9 +160,9 @@
 	{#if total > 0}
 		<section
 			aria-label="Filter tugas"
-			class="surface-card p-gutter-md flex flex-wrap items-end gap-gutter-sm"
+			class="surface-card p-gutter-md grid grid-cols-2 items-end gap-gutter-sm md:flex md:flex-wrap"
 		>
-			<div class="w-40">
+			<div class="col-span-2 md:w-40">
 				<label class="field-label" for="task-category-filter">Kategori</label>
 				<select class="field" id="task-category-filter" bind:value={categoryFilter}>
 					<option value="all">Semua</option>
@@ -171,7 +171,7 @@
 					{/each}
 				</select>
 			</div>
-			<div class="w-40">
+			<div class="md:w-40">
 				<label class="field-label" for="task-status-filter">Status</label>
 				<select class="field" id="task-status-filter" bind:value={statusFilter}>
 					<option value="all">Semua</option>
@@ -180,7 +180,7 @@
 					<option value="cancelled">Dibatalkan</option>
 				</select>
 			</div>
-			<div class="w-40">
+			<div class="md:w-40">
 				<label class="field-label" for="task-assignee-filter">Dikerjakan</label>
 				<select class="field" id="task-assignee-filter" bind:value={assigneeFilter}>
 					<option value="all">Semua</option>
@@ -189,7 +189,7 @@
 					<option value="both">Berdua</option>
 				</select>
 			</div>
-			<div class="flex-1 min-w-40">
+			<div class="col-span-2 md:flex-1 md:min-w-40">
 				<label class="field-label" for="task-search">Cari tugas</label>
 				<input
 					class="field"
